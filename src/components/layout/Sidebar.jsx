@@ -9,7 +9,6 @@ export default function Sidebar({
   activeView = 'home',
   onSelectView,
   currentUser = null,
-  isGuest = false,
   onOpenAuth,
   onLogout,
   isOpen = false,
@@ -257,11 +256,6 @@ export default function Sidebar({
             </div>
           ) : (
             <div className="sidebar-auth-card">
-              {isGuest && (
-                <div className="sidebar-guest-indicator">
-                  <span className="guest-dot">●</span> Mode Akses Tamu
-                </div>
-              )}
               <button
                 type="button"
                 className="sidebar-btn-login"

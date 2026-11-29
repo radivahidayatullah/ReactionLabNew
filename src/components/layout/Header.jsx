@@ -14,7 +14,6 @@ export default function Header({
   activeView = 'home',
   onSelectView,
   currentUser = null,
-  isGuest = false,
   onOpenAuth,
   onLogout,
   onToggleSidebar
@@ -132,11 +131,6 @@ export default function Header({
             </div>
           ) : (
             <div className="top-auth-group">
-              {isGuest && (
-                <span className="top-guest-badge" title="Mode Tamu">
-                  Tamu
-                </span>
-              )}
               <button
                 type="button"
                 className="btn-top-auth"
