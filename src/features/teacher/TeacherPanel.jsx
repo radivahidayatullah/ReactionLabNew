@@ -113,6 +113,8 @@ export default function TeacherPanel({ onBackToStudentView, currentUser = null }
     exportRosterToCSV(filteredStudents, selectedClass);
   };
 
+  const isTeacherUser = currentUser?.className === 'Guru / Pendidik';
+
   return (
     <div className="teacher-panel-container animate-fade-in">
       {/* ============================================================ */}
@@ -135,7 +137,13 @@ export default function TeacherPanel({ onBackToStudentView, currentUser = null }
           </button>
 
           <div className="portal-tag-row">
-            <span className="teacher-role-badge">Panel Pendidik &amp; Guru Kimia</span>
+            <span className="teacher-mode-pill">
+              {isTeacherUser ? '👨‍🏫 Akun Guru (Mode Lokal)' : '🧪 Mode Demonstrasi Antarmuka'}
+            </span>
+            <span className={`teacher-role-badge ${!isTeacherUser ? 'guest-preview' : ''}`}>
+              {isTeacherUser ? 'Pendidik Terdaftar' : 'Pratinjau Tamu & Siswa'}
+            </span>
+            <span className="teacher-data-badge">Data Contoh Lokal (Mock)</span>
             <span className="teacher-curriculum-badge">Kurikulum Merdeka • Fase F</span>
           </div>
         </div>
@@ -151,7 +159,7 @@ export default function TeacherPanel({ onBackToStudentView, currentUser = null }
                 ReactionLab 11: Pemantauan Kelas &amp; Hasil Belajar Siswa
               </h1>
               <p className="teacher-header-sub">
-                Pantau kemajuan membaca 5 bab modul kinetika kimia, waktu login aktif, dan rekapitulasi nilai kuis interaktif 10 soal secara terarah.
+                Pratinjau antarmuka pemantauan kelas guru dengan data simulasi lokal (mock data). Memantau kemajuan membaca 5 bab modul kinetika kimia, waktu login aktif, dan rekapitulasi nilai kuis siswa.
               </p>
             </div>
           </div>
@@ -161,13 +169,38 @@ export default function TeacherPanel({ onBackToStudentView, currentUser = null }
               type="button"
               className="btn btn-secondary btn-export-csv"
               onClick={handleExportCSV}
-              title="Unduh data tabel dalam format CSV (kompatibel Excel & Google Sheets)"
+              title="Unduh data contoh simulasi tabel dalam format CSV (kompatibel Excel & Google Sheets)"
             >
-              📥 Ekspor Rekap (CSV/Excel)
+              📥 Ekspor Rekap Demo (CSV)
             </button>
           </div>
         </div>
       </header>
+
+      {/* ============================================================ */}
+      {/* 1.1 BANNER INFORMASI MODE DEMONSTRASI & BATAS SINKRONISASI   */}
+      {/* ============================================================ */}
+      <div className="teacher-demo-notice-banner" role="region" aria-label="Informasi Mode Demonstrasi">
+        <div className="demo-notice-icon-box" aria-hidden="true">
+          💡
+        </div>
+        <div className="demo-notice-content">
+          <div className="demo-notice-header-line">
+            <h3 className="demo-notice-title">
+              Mode Demonstrasi Antarmuka Guru — Data Contoh Lokal (Mock Data)
+            </h3>
+            <span className="demo-notice-tag">Penyimpanan Lokal Browser (Local Storage)</span>
+          </div>
+          <p className="demo-notice-text">
+            Daftar siswa di bawah ini merupakan <strong>data contoh simulasi lokal (mock data)</strong> untuk tujuan demonstrasi antarmuka pengajar. Rekapitulasi progres dan kuis tersimpan secara lokal pada peramban ini dan <strong>tidak terhubung ke server sinkronisasi cloud real-time</strong>. Integrasi sinkronisasi database lintas perangkat memerlukan autentikasi akun pendidik terverifikasi.
+          </p>
+          {!isTeacherUser && (
+            <div className="demo-notice-guest-hint">
+              <strong>Akses Pratinjau Terbuka:</strong> Pengguna tamu dan siswa dapat mengeksplorasi filter rombel, fungsi pencarian, melihat rincian belajar siswa simulasi, dan mencoba ekspor berkas CSV.
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* ============================================================ */}
       {/* 2. KARTU STATISTIK & METRIK KELAS                            */}
@@ -282,10 +315,10 @@ export default function TeacherPanel({ onBackToStudentView, currentUser = null }
         <div className="roster-header-bar">
           <div className="roster-title-group">
             <h2 className="roster-heading">Daftar Hasil Belajar &amp; Aktivitas Siswa</h2>
-            <span className="roster-count-badge">Menampilkan {filteredStudents.length} dari {students.length} Siswa</span>
+            <span className="roster-count-badge">Menampilkan {filteredStudents.length} dari {students.length} Siswa (Data Contoh / Mock)</span>
           </div>
-          <span className="auto-sync-indicator">
-            <span className="pulse-dot">●</span> Sinkronisasi Real-Time Aktif
+          <span className="local-storage-indicator" title="Data rekapitulasi tersimpan secara lokal pada peramban ini (Local Storage). Tidak ada sinkronisasi cloud real-time aktif.">
+            <span className="local-indicator-dot">●</span> Rekap Data Lokal Browser (Mode Demo)
           </span>
         </div>
 
@@ -444,7 +477,10 @@ export default function TeacherPanel({ onBackToStudentView, currentUser = null }
           <div className="teacher-modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div className="modal-title-group">
-                <span className="modal-badge-label">📋 Rincian Belajar Mandiri Siswa</span>
+                <div className="modal-badge-row">
+                  <span className="modal-badge-label">📋 Rincian Belajar Mandiri Siswa</span>
+                  <span className="modal-data-nature-badge">Data Simulasi Lokal</span>
+                </div>
                 <h3 className="modal-student-name">{selectedStudentDetail.name}</h3>
                 <span className="modal-student-sub">
                   {selectedStudentDetail.className} • {selectedStudentDetail.email}

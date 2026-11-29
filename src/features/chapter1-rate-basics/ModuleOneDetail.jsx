@@ -1,5 +1,65 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ChemicalFormula from '../../components/chemistry/ChemicalFormula';
+import { getStoredData, setStoredData, STORAGE_KEYS } from '../../utils/storage';
+
+const SIMULATION_ID = 'ch1_rate_basics_calculator';
+
+const DEFAULT_CALC_PARAMS = {
+  initialMoles: 0.8,
+  finalMoles: 0.4,
+  volumeLiters: 2.0,
+  timeSeconds: 20
+};
+
+/**
+ * Validasi ketat tipe data dan rentang nilai parameter kalkulator
+ * Memastikan tidak ada NaN, tipe data tidak valid, atau nilai di luar batas slider
+ * Menjaga aturan fisik:
+ * - 0.2 <= mol awal <= 2.0
+ * - 0.0 <= mol sisa <= mol awal (clamp mol sisa)
+ * - 0.5 <= volume <= 5.0
+ * - 5 <= waktu <= 60
+ */
+function validateAndSanitizeCalcParams(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_CALC_PARAMS, isRestored: false };
+  }
+
+  let initial = typeof raw.initialMoles === 'number' && !isNaN(raw.initialMoles)
+    ? Number(raw.initialMoles)
+    : DEFAULT_CALC_PARAMS.initialMoles;
+  initial = Math.max(0.2, Math.min(2.0, Math.round(initial * 100) / 100));
+
+  let final = typeof raw.finalMoles === 'number' && !isNaN(raw.finalMoles)
+    ? Number(raw.finalMoles)
+    : DEFAULT_CALC_PARAMS.finalMoles;
+  // Clamp: mol sisa tidak boleh melebihi mol awal
+  final = Math.max(0.0, Math.min(initial, Math.round(final * 100) / 100));
+
+  let volume = typeof raw.volumeLiters === 'number' && !isNaN(raw.volumeLiters)
+    ? Number(raw.volumeLiters)
+    : DEFAULT_CALC_PARAMS.volumeLiters;
+  volume = Math.max(0.5, Math.min(5.0, Math.round(volume * 10) / 10));
+
+  let time = typeof raw.timeSeconds === 'number' && !isNaN(raw.timeSeconds)
+    ? Number(raw.timeSeconds)
+    : DEFAULT_CALC_PARAMS.timeSeconds;
+  time = Math.max(5, Math.min(60, Math.round(time)));
+
+  const isRestored =
+    Math.abs(initial - DEFAULT_CALC_PARAMS.initialMoles) > 0.001 ||
+    Math.abs(final - DEFAULT_CALC_PARAMS.finalMoles) > 0.001 ||
+    Math.abs(volume - DEFAULT_CALC_PARAMS.volumeLiters) > 0.001 ||
+    Math.abs(time - DEFAULT_CALC_PARAMS.timeSeconds) > 0.001;
+
+  return {
+    initialMoles: Number(initial.toFixed(2)),
+    finalMoles: Number(final.toFixed(2)),
+    volumeLiters: Number(volume.toFixed(1)),
+    timeSeconds: time,
+    isRestored
+  };
+}
 
 /**
  * Komponen ModuleOneDetail (Bab 1: Mengenal Laju Reaksi & Konsep Mol)
@@ -9,7 +69,7 @@ import ChemicalFormula from '../../components/chemistry/ChemicalFormula';
  * - Tabel & Visualisasi Grafik SVG Konsentrasi vs Waktu
  * - Pertanyaan Diagnostik Interaktif dengan Umpan Balik Langsung
  * - Ruang Rumus Spesifik Konsep Mol (M = n/V, satuan mol·L⁻¹·s⁻¹)
- * - Kalkulator Perhitungan Laju Interaktif
+ * - Kalkulator Perhitungan Laju Interaktif dengan Persistensi Storage Otomatis
  * - Tombol Lanjut ke Kuis Pemahaman 10 Soal
  */
 export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) {
@@ -22,11 +82,83 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
   const [diagnosticSelected, setDiagnosticSelected] = useState(null);
   const [showDiagnosticFeedback, setShowDiagnosticFeedback] = useState(false);
 
-  // State untuk Kalkulator Interaktif Lembar Kerja Mol & Laju Reaksi
-  const [initialMoles, setInitialMoles] = useState(0.8);
-  const [finalMoles, setFinalMoles] = useState(0.4);
-  const [volumeLiters, setVolumeLiters] = useState(2.0);
-  const [timeSeconds, setTimeSeconds] = useState(20);
+  // Inisialisasi state parameter kalkulator dari storage (mendukung tutup/buka & refresh)
+  const [initialMoles, setInitialMoles] = useState(() => {
+    const stored = getStoredData(STORAGE_KEYS.MODULE1_CALC, null) ||
+                   getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module1_calc;
+    return validateAndSanitizeCalcParams(stored).initialMoles;
+  });
+
+  const [finalMoles, setFinalMoles] = useState(() => {
+    const stored = getStoredData(STORAGE_KEYS.MODULE1_CALC, null) ||
+                   getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module1_calc;
+    return validateAndSanitizeCalcParams(stored).finalMoles;
+  });
+
+  const [volumeLiters, setVolumeLiters] = useState(() => {
+    const stored = getStoredData(STORAGE_KEYS.MODULE1_CALC, null) ||
+                   getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module1_calc;
+    return validateAndSanitizeCalcParams(stored).volumeLiters;
+  });
+
+  const [timeSeconds, setTimeSeconds] = useState(() => {
+    const stored = getStoredData(STORAGE_KEYS.MODULE1_CALC, null) ||
+                   getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module1_calc;
+    return validateAndSanitizeCalcParams(stored).timeSeconds;
+  });
+
+  // Dialog konfirmasi reset ke nilai awal
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  // Nilai turunan apakah parameter saat ini berbeda dari default awal
+  const isCustomizedOrRestored =
+    Math.abs(initialMoles - DEFAULT_CALC_PARAMS.initialMoles) > 0.001 ||
+    Math.abs(finalMoles - DEFAULT_CALC_PARAMS.finalMoles) > 0.001 ||
+    Math.abs(volumeLiters - DEFAULT_CALC_PARAMS.volumeLiters) > 0.001 ||
+    Math.abs(timeSeconds - DEFAULT_CALC_PARAMS.timeSeconds) > 0.001;
+
+  // Sinkronisasi otomatis ke LocalStorage setiap kali ada parameter kalkulator yang berubah
+  useEffect(() => {
+    const payload = {
+      simulationId: SIMULATION_ID,
+      initialMoles,
+      finalMoles,
+      volumeLiters,
+      timeSeconds,
+      updatedAt: new Date().toISOString()
+    };
+
+    // Simpan ke key spesifik MODULE1_CALC dan juga ke LAB_STATE.module1_calc
+    setStoredData(STORAGE_KEYS.MODULE1_CALC, payload);
+
+    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}) || {};
+    setStoredData(STORAGE_KEYS.LAB_STATE, {
+      ...existingLab,
+      module1_calc: payload
+    });
+  }, [initialMoles, finalMoles, volumeLiters, timeSeconds]);
+
+  // Handler reset ke nilai awal dengan konfirmasi pembatalan
+  const handleConfirmReset = () => {
+    setInitialMoles(DEFAULT_CALC_PARAMS.initialMoles);
+    setFinalMoles(DEFAULT_CALC_PARAMS.finalMoles);
+    setVolumeLiters(DEFAULT_CALC_PARAMS.volumeLiters);
+    setTimeSeconds(DEFAULT_CALC_PARAMS.timeSeconds);
+    setShowResetConfirm(false);
+
+    const defaultPayload = {
+      simulationId: SIMULATION_ID,
+      ...DEFAULT_CALC_PARAMS,
+      updatedAt: new Date().toISOString()
+    };
+    setStoredData(STORAGE_KEYS.MODULE1_CALC, defaultPayload);
+
+    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}) || {};
+    setStoredData(STORAGE_KEYS.LAB_STATE, {
+      ...existingLab,
+      module1_calc: defaultPayload
+    });
+  };
 
   // Perhitungan matematis konseptual
   const initialConcentration = volumeLiters > 0 ? initialMoles / volumeLiters : 0;
@@ -226,10 +358,11 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
           <div className="formula-item-card">
             <div className="formula-item-label">1. Konsentrasi Molaritas (M)</div>
             <div className="formula-display">
-              <span className="formula-symbol">[M]</span> ={' '}
+              <span className="formula-symbol">[M]</span>
+              <span className="formula-operator">=</span>
               <span className="formula-fraction">
-                <span className="fraction-top">n (jumlah mol zat terlarut)</span>
-                <span className="fraction-bottom">V (Volume larutan dalam Liter)</span>
+                <span className="fraction-top">n <span className="fraction-sublabel">(mol zat terlarut)</span></span>
+                <span className="fraction-bottom">V <span className="fraction-sublabel">(Volume dlm Liter)</span></span>
               </span>
             </div>
             <p className="formula-note">
@@ -241,15 +374,16 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
           <div className="formula-item-card">
             <div className="formula-item-label">2. Laju Reaksi Rata-Rata (r atau v)</div>
             <div className="formula-display">
-              <span className="formula-symbol">r</span> ={' '}
+              <span className="formula-symbol">r</span>
+              <span className="formula-operator">=</span>
               <span className="formula-fraction">
                 <span className="fraction-top">|Δ[M]|</span>
                 <span className="fraction-bottom">Δt</span>
               </span>
-              {' '}= {' '}
+              <span className="formula-operator">=</span>
               <span className="formula-fraction">
-                <span className="fraction-top">|Δn (mol)|</span>
-                <span className="fraction-bottom">V (Liter) × Δt (detik)</span>
+                <span className="fraction-top">|Δn| <span className="fraction-sublabel">(mol)</span></span>
+                <span className="fraction-bottom">V × Δt <span className="fraction-sublabel">(L·detik)</span></span>
               </span>
             </div>
             <p className="formula-note">
@@ -264,7 +398,7 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
               Untuk reaksi kimia umum:{' '}
               <code>aA + bB → cC + dD</code>
             </div>
-            <div className="formula-display formula-display--scroll">
+            <div className="formula-display formula-display--scroll" tabIndex={0} role="region" aria-label="Rumus perbandingan koefisien stoikiometri laju reaksi">
               <span className="formula-symbol">r</span> = -{' '}
               <span className="formula-fraction">
                 <span className="fraction-top">1</span>
@@ -302,6 +436,9 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
                 <span className="fraction-bottom">Δt</span>
               </span>
             </div>
+            <div className="formula-scroll-hint">
+              <span>↔</span> Geser horizontal untuk melihat rumus lengkap
+            </div>
             <div className="formula-legend">
               <div className="legend-item">
                 <span className="legend-badge minus">Tanda (-)</span>
@@ -321,14 +458,75 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
       {/* ============================================================ */}
       <div className="interactive-calc-card">
         <div className="calc-header">
-          <div className="calc-badge">🧪 Praktikum Mandiri</div>
+          <div className="calc-header-top-row">
+            <div className="calc-badge">🧪 Praktikum Mandiri</div>
+
+            {/* Indikator Status Penyimpanan & Tombol Reset Nilai Awal */}
+            <div className="calc-storage-meta">
+              {isCustomizedOrRestored ? (
+                <span className="calc-storage-pill restored" title="Masukan eksperimen berhasil dipulihkan dari sesi Anda sebelumnya">
+                  <span className="pill-dot">●</span> Masukan Sesi Tersimpan
+                </span>
+              ) : (
+                <span className="calc-storage-pill active" title="Seluruh perubahan masukan disimpan otomatis ke memori lokal">
+                  <span className="pill-dot">●</span> Tersimpan Otomatis
+                </span>
+              )}
+
+              <button
+                type="button"
+                className="btn-calc-reset-trigger"
+                onClick={() => setShowResetConfirm(true)}
+                title="Kembalikan semua nilai parameter ke standar default awal (0,8 mol; 0,4 mol; 2 L; 20 s)"
+              >
+                🔄 Reset ke Nilai Awal
+              </button>
+            </div>
+          </div>
+
           <h3 className="calc-title">Simulasi Perhitungan Laju Berdasarkan Jumlah Mol</h3>
           <p className="calc-subtitle">
-            Ubah nilai jumlah mol awal, mol sisa, volume wadah, dan waktu untuk melihat bagaimana perubahan konsentrasi dan laju reaksi dihitung secara matematis.
+            Ubah nilai jumlah mol awal, mol sisa, volume wadah, dan waktu untuk melihat bagaimana perubahan konsentrasi dan laju reaksi dihitung secara matematis. Parameter Anda tersimpan secara otomatis sehingga tidak hilang saat lembar ditutup atau halaman dimuat ulang.
           </p>
+
           <div className="calc-reaction-badge">
             Contoh Model: Reaktan <ChemicalFormula formula="A(aq) -> B(aq)" /> dalam wadah bervolume tetap.
           </div>
+
+          {/* Kotak Konfirmasi Reset Parameter yang Aman */}
+          {showResetConfirm && (
+            <div className="calc-reset-confirmation-card animate-fade-in" role="alert">
+              <div className="reset-confirmation-header">
+                <span className="reset-warn-icon">⚠️</span>
+                <strong>Konfirmasi Reset Parameter Eksperimen</strong>
+              </div>
+              <p className="reset-confirmation-desc">
+                Apakah Anda yakin ingin mengatur ulang seluruh parameter kalkulator ke nilai standar awal?
+                <br />
+                <span className="reset-spec-text">
+                  (Mol awal: 0,8 mol • Mol sisa: 0,4 mol • Volume: 2,0 L • Waktu: 20 detik)
+                </span>
+                <br />
+                Nilai hitungan yang telah Anda ubah akan dihapus dan diganti dengan konfigurasi awal.
+              </p>
+              <div className="reset-confirmation-actions">
+                <button
+                  type="button"
+                  className="btn-reset-confirm"
+                  onClick={handleConfirmReset}
+                >
+                  Ya, Reset ke Nilai Awal
+                </button>
+                <button
+                  type="button"
+                  className="btn-reset-cancel"
+                  onClick={() => setShowResetConfirm(false)}
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="calc-grid">
@@ -348,8 +546,11 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
                 value={initialMoles}
                 onChange={(e) => {
                   const val = parseFloat(e.target.value);
-                  setInitialMoles(val);
-                  if (finalMoles > val) setFinalMoles(val * 0.5);
+                  const clampedVal = Math.max(0.2, Math.min(2.0, isNaN(val) ? 0.8 : val));
+                  setInitialMoles(clampedVal);
+                  if (finalMoles > clampedVal) {
+                    setFinalMoles(Number((clampedVal * 0.5).toFixed(2)));
+                  }
                 }}
                 className="range-slider"
               />
@@ -367,7 +568,11 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
                 max={initialMoles}
                 step="0.05"
                 value={finalMoles}
-                onChange={(e) => setFinalMoles(parseFloat(e.target.value))}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  const clampedVal = Math.max(0.0, Math.min(initialMoles, isNaN(val) ? 0.0 : val));
+                  setFinalMoles(clampedVal);
+                }}
                 className="range-slider"
               />
               <span className="input-hint">Catatan: Mol sisa harus lebih kecil atau sama dengan mol awal.</span>
@@ -385,7 +590,11 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
                 max="5.0"
                 step="0.5"
                 value={volumeLiters}
-                onChange={(e) => setVolumeLiters(parseFloat(e.target.value))}
+                onChange={(e) => {
+                  const val = parseFloat(e.target.value);
+                  const clampedVal = Math.max(0.5, Math.min(5.0, isNaN(val) ? 2.0 : val));
+                  setVolumeLiters(clampedVal);
+                }}
                 className="range-slider"
               />
             </div>
@@ -402,7 +611,11 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
                 max="60"
                 step="5"
                 value={timeSeconds}
-                onChange={(e) => setTimeSeconds(parseInt(e.target.value, 10))}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10);
+                  const clampedVal = Math.max(5, Math.min(60, isNaN(val) ? 20 : val));
+                  setTimeSeconds(clampedVal);
+                }}
                 className="range-slider"
               />
             </div>

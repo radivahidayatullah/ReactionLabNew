@@ -10,6 +10,8 @@
   background-color: var(--bg-secondary);
   position: relative;
   width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
 .app-main-wrapper {
@@ -18,6 +20,8 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .app-container {
@@ -25,14 +29,18 @@
   display: flex;
   flex-direction: column;
   background-color: var(--bg-secondary);
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
 .main-content {
   flex: 1;
   max-width: var(--container-max-width);
   width: 100%;
+  min-width: 0;
   margin: 0 auto;
   padding: 1.5rem 1.25rem 4rem;
+  box-sizing: border-box;
 }
 
 /* Breadcrumb Navigasi Halaman */
@@ -962,8 +970,11 @@
 
 .formula-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.5rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .formula-item-card {
@@ -973,10 +984,18 @@
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .formula-item-card--wide {
   grid-column: 1 / -1;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .formula-item-label {
@@ -1006,6 +1025,21 @@
   font-size: 1.05rem;
   font-weight: 600;
   color: #0f172a;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.formula-display::-webkit-scrollbar {
+  height: 4px;
+}
+
+.formula-display::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 4px;
 }
 
 .formula-display--scroll {
@@ -1014,11 +1048,33 @@
   justify-content: flex-start;
   -webkit-overflow-scrolling: touch;
   padding: 1rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+.formula-scroll-hint {
+  font-size: 0.725rem;
+  color: var(--text-muted);
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: -0.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .formula-symbol {
   color: var(--color-primary);
   font-weight: 800;
+  flex-shrink: 0;
+}
+
+.formula-operator {
+  color: #64748b;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
 .formula-fraction {
@@ -1028,6 +1084,8 @@
   text-align: center;
   padding: 0 0.35rem;
   font-size: 0.95rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .fraction-top {
@@ -1038,6 +1096,14 @@
 
 .fraction-bottom {
   padding-top: 0.2rem;
+  line-height: 1.2;
+}
+
+.fraction-sublabel {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
   line-height: 1.2;
 }
 
@@ -1208,15 +1274,153 @@
   padding-bottom: 1.25rem;
 }
 
+.calc-header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
 .calc-badge {
   display: inline-block;
   background-color: #e0e7ff;
   color: #4338ca;
   font-size: 0.75rem;
   font-weight: 700;
-  padding: 0.2rem 0.6rem;
+  padding: 0.25rem 0.65rem;
   border-radius: var(--radius-sm);
-  margin-bottom: 0.5rem;
+}
+
+.calc-storage-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.calc-storage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.725rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+}
+
+.calc-storage-pill.active {
+  background-color: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.calc-storage-pill.active .pill-dot {
+  color: #16a34a;
+}
+
+.calc-storage-pill.restored {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.calc-storage-pill.restored .pill-dot {
+  color: #0284c7;
+}
+
+.btn-calc-reset-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background-color: #ffffff;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-medium);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-calc-reset-trigger:hover {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.calc-reset-confirmation-card {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #ef4444;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.reset-confirmation-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #991b1b;
+  font-size: 0.9rem;
+}
+
+.reset-confirmation-desc {
+  font-size: 0.8125rem;
+  color: #7f1d1d;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.reset-spec-text {
+  font-weight: 600;
+  color: #450a0a;
+}
+
+.reset-confirmation-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.btn-reset-confirm {
+  background-color: #dc2626;
+  color: #ffffff;
+  border: none;
+  font-size: 0.775rem;
+  font-weight: 700;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.btn-reset-confirm:hover {
+  background-color: #b91c1c;
+}
+
+.btn-reset-cancel {
+  background-color: #ffffff;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-medium);
+  font-size: 0.775rem;
+  font-weight: 600;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-reset-cancel:hover {
+  background-color: var(--bg-tertiary);
+  color: var(--text-primary);
 }
 
 .calc-title {
@@ -3191,7 +3395,7 @@
   .orientation-comparison-grid,
   .virtual-lab-grid,
   .simulation-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .formula-legend {
@@ -3207,6 +3411,9 @@
 @media (max-width: 768px) {
   .main-content {
     padding: 1rem 0.875rem 3rem;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .hero-banner {
@@ -3228,25 +3435,92 @@
   .lab-worksheet-section,
   .quiz-card,
   .quiz-report-card {
-    padding: 1.25rem 1rem;
+    padding: 1.25rem 0.875rem;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .learning-sections-nav {
     grid-template-columns: 1fr;
   }
 
+  .formula-sheet-box {
+    padding: 1.125rem 0.875rem;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .formula-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .formula-item-card {
+    padding: 1rem 0.75rem;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
   .formula-display {
-    font-size: 0.9rem;
-    padding: 0.75rem;
+    font-size: 0.85rem;
+    padding: 0.75rem 0.65rem;
+    justify-content: flex-start;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .formula-display--scroll {
+    padding: 0.75rem 0.65rem;
+  }
+
+  .formula-scroll-hint {
+    display: flex;
   }
 
   .formula-fraction {
     font-size: 0.825rem;
+    padding: 0 0.2rem;
+  }
+
+  .fraction-sublabel {
+    font-size: 0.7rem;
+  }
+
+  .calc-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    max-width: 100%;
   }
 
   .calc-inputs-panel,
   .interactive-calc-card {
-    padding: 1rem;
+    padding: 1rem 0.75rem;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .calc-results-panel {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .step-calc {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    font-size: 0.8rem;
   }
 
   .final-rate-number {
@@ -3281,6 +3555,24 @@
 
   .hero-actions .btn {
     width: 100%;
+  }
+
+  .formula-display {
+    font-size: 0.8rem;
+    padding: 0.6rem 0.45rem;
+  }
+
+  .formula-item-label {
+    font-size: 0.8rem;
+  }
+
+  .formula-subtext {
+    font-size: 0.775rem;
+  }
+
+  .fraction-top,
+  .fraction-bottom {
+    font-size: 0.75rem;
   }
 
   .section-title {
