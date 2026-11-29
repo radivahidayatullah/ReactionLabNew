@@ -41,9 +41,6 @@ export default function App() {
     getStoredData(STORAGE_KEYS.AUTH_USER, null)
   );
 
-  // State mode tamu: aktif jika pengguna memilih "Masuk sebagai Tamu" pada sesi ini
-  const [isGuest, setIsGuest] = useState(false);
-
   // Tampilkan Halaman Login Tersendiri di awal sebelum masuk ke beranda jika belum login
   const [showAuthGate, setShowAuthGate] = useState(() => {
     const stored = getStoredData(STORAGE_KEYS.AUTH_USER, null);
@@ -63,7 +60,8 @@ export default function App() {
 
     // Catat modul yang dikunjungi untuk pelacakan ketuntasan belajar siswa
     if (viewName && (viewName.startsWith('module-') || viewName === 'quiz')) {
-      recordModuleVisited(viewName);
+      const activeUid = currentUser?.uid || currentUser?.id || null;
+      recordModuleVisited(viewName, activeUid);
     }
   };
 
@@ -83,14 +81,7 @@ export default function App() {
   // Handler saat autentikasi sukses (login / register / google sign-in)
   const handleAuthSuccess = (user) => {
     setCurrentUser(user);
-    setIsGuest(false);
-    setShowAuthGate(false);
-    handleSelectView('home');
-  };
-
-  // Handler saat pengguna memilih lanjut sebagai tamu (akses terbuka)
-  const handleGuestAccess = () => {
-    setIsGuest(true);
+    setStoredData(STORAGE_KEYS.AUTH_USER, user);
     setShowAuthGate(false);
     handleSelectView('home');
   };
@@ -104,7 +95,6 @@ export default function App() {
     }
     setStoredData(STORAGE_KEYS.AUTH_USER, null);
     setCurrentUser(null);
-    setIsGuest(false);
     setShowAuthGate(true);
     handleSelectView('home');
   };
@@ -116,10 +106,8 @@ export default function App() {
 
   // Handler pembatalan dari formulir (kembali ke posisi belajar sebelumnya)
   const handleCancelAuth = () => {
-    if (isGuest || currentUser) {
+    if (currentUser) {
       setShowAuthGate(false);
-    } else {
-      handleGuestAccess();
     }
   };
 
@@ -146,7 +134,6 @@ export default function App() {
       <AuthPage
         isStandalone={true}
         onAuthSuccess={handleAuthSuccess}
-        onGuestAccess={handleGuestAccess}
         onCancel={handleCancelAuth}
       />
     );
@@ -159,6 +146,7 @@ export default function App() {
     return (
       <div className="teacher-standalone-wrapper animate-fade-in">
         <TeacherPanel
+          key={currentUser?.uid || currentUser?.id || 'guest'}
           onBackToStudentView={() => handleSelectView('home')}
           currentUser={currentUser}
         />
@@ -176,7 +164,6 @@ export default function App() {
         activeView={activeView}
         onSelectView={handleSelectView}
         currentUser={currentUser}
-        isGuest={isGuest}
         onOpenAuth={handleOpenAuth}
         onLogout={handleLogout}
         isOpen={isSidebarOpen}
@@ -189,7 +176,6 @@ export default function App() {
           activeView={activeView}
           onSelectView={handleSelectView}
           currentUser={currentUser}
-          isGuest={isGuest}
           onOpenAuth={handleOpenAuth}
           onLogout={handleLogout}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
@@ -201,6 +187,8 @@ export default function App() {
         {/* ============================================================ */}
         {activeView === 'quiz' && (
           <InteractiveQuiz
+            key={currentUser?.uid || currentUser?.id || 'guest'}
+            currentUser={currentUser}
             onBackToHome={() => handleSelectView('home')}
             onNavigateToModuleOne={() => handleSelectView('module-1')}
             onNavigateToModuleFive={() => handleSelectView('module-5')}
@@ -326,7 +314,9 @@ export default function App() {
             </div>
 
             <ModuleFiveDetail
+              key={currentUser?.uid || currentUser?.id || 'guest'}
               chapter={moduleFive}
+              currentUser={currentUser}
               onStartQuiz={() => handleSelectView('quiz')}
               onClose={() => handleSelectView('home')}
             />

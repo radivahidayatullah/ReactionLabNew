@@ -9,6 +9,8 @@
  * - Level 3: Analisis Data Eksperimen & Diagram Energi (Soal 9–10)
  */
 
+export const QUIZ_BANK_VERSION = 'v1.0';
+
 export const REACTION_RATE_QUIZ_QUESTIONS = [
   {
     id: 1,

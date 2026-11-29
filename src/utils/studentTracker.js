@@ -1,28 +1,28 @@
-import { getStoredData, setStoredData, STORAGE_KEYS } from './storage';
-import { INITIAL_STUDENT_ROSTER, TOTAL_LEARNING_ITEMS } from '../data/mockStudents';
+import { getStoredData, setStoredData, STORAGE_KEYS } from './storage.js';
+import { INITIAL_STUDENT_ROSTER, TOTAL_LEARNING_ITEMS } from '../data/mockStudents.js';
 
 /**
  * Utilitas Pelacak Progres & Pengelola Roster Siswa untuk Panel Guru
  */
 
 /**
- * Mencatat modul yang telah dikunjungi oleh siswa ke dalam LocalStorage
+ * Mencatat modul yang telah dikunjungi oleh siswa ke dalam LocalStorage (berlingkup UID)
  */
-export function recordModuleVisited(moduleId) {
+export function recordModuleVisited(moduleId, uid = null) {
   if (!moduleId) return;
-  const currentProgress = getStoredData(STORAGE_KEYS.PROGRESS, []);
+  const currentProgress = getStoredData(STORAGE_KEYS.PROGRESS, [], uid);
   if (!currentProgress.includes(moduleId)) {
     const updated = [...currentProgress, moduleId];
-    setStoredData(STORAGE_KEYS.PROGRESS, updated);
+    setStoredData(STORAGE_KEYS.PROGRESS, updated, uid);
   }
 }
 
 /**
- * Mengambil daftar modul yang telah diselesaikan oleh siswa saat ini
+ * Mengambil daftar modul yang telah diselesaikan oleh siswa saat ini (berlingkup UID)
  */
-export function getStudentCompletedModules() {
-  const visitedModules = getStoredData(STORAGE_KEYS.PROGRESS, []);
-  const quizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null);
+export function getStudentCompletedModules(uid = null) {
+  const visitedModules = getStoredData(STORAGE_KEYS.PROGRESS, [], uid);
+  const quizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null, uid);
   const completed = [...visitedModules];
 
   if (quizHistory && quizHistory.final_eval && !completed.includes('quiz')) {
@@ -34,6 +34,7 @@ export function getStudentCompletedModules() {
 
 /**
  * Mengambil dan mensinkronkan seluruh roster siswa untuk ditampilkan pada Panel Guru
+ * Menjamin atribusi akurat berdasarkan UID pengguna aktif
  */
 export function getTeacherStudentRoster(currentUser = null) {
   const storedRoster = getStoredData(STORAGE_KEYS.STUDENTS_ROSTER, INITIAL_STUDENT_ROSTER);
@@ -41,8 +42,9 @@ export function getTeacherStudentRoster(currentUser = null) {
 
   // Jika ada siswa yang sedang login pada sesi ini, sinkronkan datanya ke paling atas
   if (currentUser && currentUser.className !== 'Guru / Pendidik') {
-    const completedModules = getStudentCompletedModules();
-    const quizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null);
+    const userUid = currentUser.uid || currentUser.id || currentUser.userId || null;
+    const completedModules = getStudentCompletedModules(userUid);
+    const quizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null, userUid);
 
     const quizScore = quizHistory?.final_eval?.score ?? null;
     const correctCount = quizHistory?.final_eval?.correctCount ?? 0;
@@ -61,8 +63,8 @@ export function getTeacherStudentRoster(currentUser = null) {
     }
 
     const currentStudentRow = {
-      id: `current_${currentUser.uid || currentUser.id || 'active'}`,
-      name: currentUser.name || 'Siswa Aktif',
+      id: `current_${userUid || 'active'}`,
+      name: currentUser.name || currentUser.displayName || 'Siswa Aktif',
       email: currentUser.email || 'siswa@reactionlab.edu',
       className: currentUser.className || 'XI Fase F 1',
       lastLogin: currentUser.loggedInAt || new Date().toISOString(),
