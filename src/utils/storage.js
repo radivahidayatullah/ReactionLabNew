@@ -14,7 +14,10 @@ const STORAGE_KEYS = {
   USER_SETTINGS: 'reactionlab11_user_settings_v1',
   AUTH_USER: 'reactionlab11_auth_user_v1',
   USERS_DB: 'reactionlab11_users_db_v1',
-  STUDENTS_ROSTER: 'reactionlab11_students_roster_v1'
+  STUDENTS_ROSTER: 'reactionlab11_students_roster_v1',
+  MODULE1_CALC: 'reactionlab11_module1_calc_v1',
+  MODULE3_LOGS: 'reactionlab11_module3_logs_v1',
+  MODULE3_PARAMS: 'reactionlab11_module3_params_v1'
 };
 
 // Daftar key yang wajib dipisahkan berdasarkan UID pengguna agar tidak tertukar/bocor antar-akun

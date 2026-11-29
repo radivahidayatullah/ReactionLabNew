@@ -135,6 +135,17 @@
   white-space: nowrap;
 }
 
+.header-teacher-tag {
+  background: rgba(255, 255, 255, 0.18);
+  color: #cbd5e1;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
 .btn-quick-teacher:hover {
   background-color: #1e293b;
   transform: translateY(-1px);

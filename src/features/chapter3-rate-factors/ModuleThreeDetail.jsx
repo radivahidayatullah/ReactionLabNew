@@ -1,5 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ChemicalFormula from '../../components/chemistry/ChemicalFormula';
+import { getStoredData, setStoredData, STORAGE_KEYS } from '../../utils/storage';
+
+export const INITIAL_EXPERIMENT_LOGS = [
+  {
+    id: 1,
+    name: 'Percobaan 1 (Standar)',
+    hcl: '1.0 M',
+    temp: '25 °C',
+    form: 'Bongkahan',
+    catalyst: 'Tidak',
+    time: '45.0 s',
+    rate: '1.11 mL/s',
+    isDefault: true
+  }
+];
 
 /**
  * Komponen ModuleThreeDetail (Bab 3: Faktor-Faktor yang Memengaruhi Laju Reaksi)
@@ -13,7 +28,7 @@ import ChemicalFormula from '../../components/chemistry/ChemicalFormula';
  * - Laboratorium Virtual Interaktif Uji Variabel:
  *   Siswa menguji reaksi CaCO3 + 2HCl -> CaCl2 + H2O + CO2
  *   dengan manipulasi konsentrasi, suhu, bentuk padatan, dan katalis.
- * - Stopwatch reaksi, animasi gelembung gas CO2, dan tabel perbandingan eksperimen.
+ * - Stopwatch reaksi, animasi gelembung gas CO2, dan tabel perbandingan eksperimen persisten.
  * - Uji Pemahaman Variabel Kontrol Bab 3.
  */
 export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }) {
@@ -22,11 +37,46 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
     chapter.learningSections ? chapter.learningSections[0].id : 'sec-3-1'
   );
 
-  // Parameter Laboratorium Virtual
-  const [hclConcentration, setHclConcentration] = useState(1.0); // 0.5 M, 1.0 M, 2.0 M
-  const [temperatureCelsius, setTemperatureCelsius] = useState(25); // 25 C, 40 C, 60 C
-  const [solidForm, setSolidForm] = useState('powder'); // 'chunks' (bongkahan) vs 'powder' (serbuk)
-  const [hasCatalyst, setHasCatalyst] = useState(false); // true / false
+  // Parameter Laboratorium Virtual (dipulihkan dari storage jika ada)
+  const [hclConcentration, setHclConcentration] = useState(() => {
+    const stored =
+      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null) ||
+      getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module3_params;
+    if (stored && [0.5, 1.0, 2.0].includes(Number(stored.hclConcentration))) {
+      return Number(stored.hclConcentration);
+    }
+    return 1.0;
+  });
+
+  const [temperatureCelsius, setTemperatureCelsius] = useState(() => {
+    const stored =
+      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null) ||
+      getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module3_params;
+    if (stored && [25, 40, 60].includes(Number(stored.temperatureCelsius))) {
+      return Number(stored.temperatureCelsius);
+    }
+    return 25;
+  });
+
+  const [solidForm, setSolidForm] = useState(() => {
+    const stored =
+      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null) ||
+      getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module3_params;
+    if (stored && ['chunks', 'powder'].includes(stored.solidForm)) {
+      return stored.solidForm;
+    }
+    return 'powder';
+  });
+
+  const [hasCatalyst, setHasCatalyst] = useState(() => {
+    const stored =
+      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null) ||
+      getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module3_params;
+    if (stored && typeof stored.hasCatalyst === 'boolean') {
+      return stored.hasCatalyst;
+    }
+    return false;
+  });
 
   // State simulasi eksperimen
   const [isSimRunning, setIsSimRunning] = useState(false);
@@ -34,19 +84,42 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
   const [gasVolume, setGasVolume] = useState(0); // mL (maks 50 mL)
   const [isCompleted, setIsCompleted] = useState(false);
 
-  // Riwayat tabel data eksperimen yang disimpan siswa
-  const [experimentLogs, setExperimentLogs] = useState([
-    {
-      id: 1,
-      name: 'Percobaan 1 (Standar)',
-      hcl: '1.0 M',
-      temp: '25 °C',
-      form: 'Bongkahan',
-      catalyst: 'Tidak',
-      time: '45.0 s',
-      rate: '1.11 mL/s'
+  // Riwayat tabel data eksperimen yang disimpan siswa (dipulihkan dari storage)
+  const [experimentLogs, setExperimentLogs] = useState(() => {
+    const stored =
+      getStoredData(STORAGE_KEYS.MODULE3_LOGS, null) ||
+      getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module3_experiments;
+
+    if (Array.isArray(stored) && stored.length > 0) {
+      const isValid = stored.every(
+        (item) => item && typeof item === 'object' && item.name && item.time && item.rate
+      );
+      if (isValid) {
+        return stored;
+      }
     }
-  ]);
+    return INITIAL_EXPERIMENT_LOGS;
+  });
+
+  // State notifikasi feedback & konfirmasi reset
+  const [saveFeedback, setSaveFeedback] = useState('');
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+
+  // Simpan parameter lab ke storage setiap kali ada perubahan
+  useEffect(() => {
+    const params = {
+      hclConcentration,
+      temperatureCelsius,
+      solidForm,
+      hasCatalyst
+    };
+    setStoredData(STORAGE_KEYS.MODULE3_PARAMS, params);
+    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}) || {};
+    setStoredData(STORAGE_KEYS.LAB_STATE, {
+      ...existingLab,
+      module3_params: params
+    });
+  }, [hclConcentration, temperatureCelsius, solidForm, hasCatalyst]);
 
   // Mini Kuis Refleksi Bab 3
   const [selectedQuizOpt, setSelectedQuizOpt] = useState(null);
@@ -111,19 +184,52 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
     setIsCompleted(false);
   };
 
-  // Handler Simpan Data ke Tabel
+  // Handler Simpan Data ke Tabel (Disimpan ke State dan Storage Persisten)
   const handleSaveToLog = () => {
+    const nextId = experimentLogs.length + 1;
     const newLog = {
-      id: experimentLogs.length + 1,
-      name: `Percobaan ${experimentLogs.length + 1}`,
+      id: nextId,
+      name: `Percobaan ${nextId}`,
       hcl: `${hclConcentration} M`,
       temp: `${temperatureCelsius} °C`,
       form: solidForm === 'powder' ? 'Serbuk Halus' : 'Bongkahan',
       catalyst: hasCatalyst ? 'Ya (+Katalis)' : 'Tidak',
       time: `${elapsedTime.toFixed(1)} s`,
-      rate: `${(gasVolume / Math.max(0.1, elapsedTime)).toFixed(2)} mL/s`
+      rate: `${(gasVolume / Math.max(0.1, elapsedTime)).toFixed(2)} mL/s`,
+      isDefault: false,
+      savedAt: new Date().toISOString()
     };
-    setExperimentLogs([...experimentLogs, newLog]);
+    const updated = [...experimentLogs, newLog];
+    setExperimentLogs(updated);
+
+    // Persistensikan ke storage browser
+    setStoredData(STORAGE_KEYS.MODULE3_LOGS, updated);
+    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}) || {};
+    setStoredData(STORAGE_KEYS.LAB_STATE, {
+      ...existingLab,
+      module3_experiments: updated
+    });
+
+    setSaveFeedback(`✓ Percobaan ${nextId} berhasil ditambahkan dan disimpan secara persisten di browser.`);
+    setTimeout(() => {
+      setSaveFeedback('');
+    }, 4000);
+  };
+
+  // Handler Reset Tabel Percobaan ke Standar Awal
+  const handleConfirmResetLogs = () => {
+    setExperimentLogs(INITIAL_EXPERIMENT_LOGS);
+    setStoredData(STORAGE_KEYS.MODULE3_LOGS, INITIAL_EXPERIMENT_LOGS);
+    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}) || {};
+    setStoredData(STORAGE_KEYS.LAB_STATE, {
+      ...existingLab,
+      module3_experiments: INITIAL_EXPERIMENT_LOGS
+    });
+    setShowResetConfirm(false);
+    setSaveFeedback('Tabel perbandingan berhasil diatur ulang ke kondisi percobaan standar awal.');
+    setTimeout(() => {
+      setSaveFeedback('');
+    }, 3500);
   };
 
   const activeSection =
@@ -450,7 +556,63 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
 
         {/* Tabel Data Hasil Eksperimen Siswa */}
         <div className="experiment-comparison-table-section">
-          <h4 className="table-section-title">📋 Tabel Perbandingan Data Hasil Percobaan Siswa</h4>
+          <div className="table-header-flex">
+            <div className="table-title-group">
+              <h4 className="table-section-title">📋 Tabel Perbandingan Data Hasil Percobaan Siswa</h4>
+              <span className="table-persist-indicator" title="Data percobaan otomatis tersimpan ke peramban (Local Storage). Catatan tetap utuh saat Anda berpindah bab atau memuat ulang halaman.">
+                <span className="persist-dot">●</span> Data Tersimpan Otomatis (Persisten)
+              </span>
+            </div>
+            {experimentLogs.length > 1 && (
+              <button
+                type="button"
+                className="btn-table-reset"
+                onClick={() => setShowResetConfirm(true)}
+                title="Atur ulang tabel dan hapus percobaan tambahan"
+              >
+                🔄 Reset Tabel Percobaan
+              </button>
+            )}
+          </div>
+
+          {/* Alert Notifikasi Sukses Simpan / Reset */}
+          {saveFeedback && (
+            <div className="table-feedback-alert animate-fade-in" role="status">
+              <span>{saveFeedback}</span>
+            </div>
+          )}
+
+          {/* Kotak Konfirmasi Reset Tabel yang Aman */}
+          {showResetConfirm && (
+            <div className="calc-reset-confirmation-card animate-fade-in" role="alert">
+              <div className="reset-confirmation-header">
+                <span className="reset-warn-icon">⚠️</span>
+                <strong>Konfirmasi Reset Tabel Percobaan</strong>
+              </div>
+              <p className="reset-confirmation-desc">
+                Apakah Anda yakin ingin menghapus <strong>{experimentLogs.length - 1} data percobaan tambahan</strong> yang telah disimpan?
+                <br />
+                Tabel perbandingan akan dikembalikan ke kondisi standar awal (hanya memuat <strong>Percobaan 1 Standar</strong>).
+              </p>
+              <div className="reset-confirmation-actions">
+                <button
+                  type="button"
+                  className="btn-reset-confirm"
+                  onClick={handleConfirmResetLogs}
+                >
+                  Ya, Reset Tabel ke Standar
+                </button>
+                <button
+                  type="button"
+                  className="btn-reset-cancel"
+                  onClick={() => setShowResetConfirm(false)}
+                >
+                  Batal
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="table-responsive-wrapper">
             <table className="lab-table" aria-label="Tabel Hasil Uji Faktor Laju Reaksi">
               <thead>
@@ -482,7 +644,7 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
             </table>
           </div>
           <div className="table-note-academic">
-            ℹ️ <strong>Catatan Akademik Ilmiah:</strong> Data di atas merupakan <em>Data Simulasi Laboratorium Kimia SMA</em> berdasarkan hukum kinetika laju empiris untuk tujuan perbandingan hipotesis.
+            ℹ️ <strong>Catatan Akademik Ilmiah:</strong> Data di atas merupakan <em>Data Simulasi Laboratorium Kimia SMA</em> berdasarkan hukum kinetika laju empiris untuk tujuan perbandingan hipotesis. Seluruh baris percobaan yang Anda simpan tersimpan secara persisten pada peramban ini sehingga tidak hilang saat berpindah bab atau memuat ulang halaman.
           </div>
         </div>
       </div>
