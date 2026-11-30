@@ -125,8 +125,8 @@ export default function Sidebar({
         {
           id: 'teacher-panel',
           label: 'Panel Guru',
-          subtitle: currentUser?.className === 'Guru / Pendidik' ? 'Monitoring & Rekap Kelas' : 'Simulasi Rekap Kelas (Demo)',
-          badge: currentUser?.className === 'Guru / Pendidik' ? 'Akun Guru' : 'Mode Demo',
+          subtitle: 'Monitoring & Rekap Kelas',
+          badge: 'Panel Guru',
           isTeacher: true,
           icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

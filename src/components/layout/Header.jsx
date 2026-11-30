@@ -105,9 +105,9 @@ export default function Header({
             type="button"
             className="btn-quick-teacher"
             onClick={() => onSelectView('teacher-panel')}
-            title="Buka Panel Guru (Mode Demonstrasi / Pemantauan Hasil Asesmen)"
+            title="Buka Panel Guru (Pemantauan Hasil Asesmen & Nilai Siswa)"
           >
-            👨‍🏫 Panel Guru <span className="header-teacher-tag">{currentUser?.className === 'Guru / Pendidik' ? 'Guru' : 'Demo'}</span>
+            👨‍🏫 Panel Guru
           </button>
 
           {/* Status Akun Pengguna / Tombol Masuk */}

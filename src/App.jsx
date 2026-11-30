@@ -403,7 +403,7 @@ export default function App() {
                     className="btn-persona-teacher"
                     onClick={() => handleSelectView('teacher-panel')}
                   >
-                    Buka Panel Guru (Mode Demonstrasi) ➔
+                    Buka Panel Guru ➔
                   </button>
                 </div>
               </div>
@@ -551,7 +551,7 @@ export default function App() {
                 className="btn-footer-teacher"
                 onClick={() => handleSelectView('teacher-panel')}
               >
-                👨‍🏫 Panel Guru (Mode Demo)
+                👨‍🏫 Panel Guru
               </button>
             </div>
           </div>

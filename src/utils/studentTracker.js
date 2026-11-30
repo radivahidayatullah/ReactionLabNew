@@ -38,7 +38,10 @@ export function getStudentCompletedModules(uid = null) {
  */
 export function getTeacherStudentRoster(currentUser = null) {
   const storedRoster = getStoredData(STORAGE_KEYS.STUDENTS_ROSTER, INITIAL_STUDENT_ROSTER);
-  let roster = [...storedRoster];
+  // Bersihkan data mock awal (jika tersimpan sebelumnya) dan ambil data siswa riil
+  let roster = Array.isArray(storedRoster)
+    ? storedRoster.filter((s) => s && !s.id?.startsWith('std_'))
+    : [];
 
   // Jika ada siswa yang sedang login pada sesi ini, sinkronkan datanya ke paling atas
   if (currentUser && currentUser.className !== 'Guru / Pendidik') {
