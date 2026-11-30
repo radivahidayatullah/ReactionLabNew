@@ -3,14 +3,24 @@ import { INITIAL_STUDENT_ROSTER, TOTAL_LEARNING_ITEMS } from '../data/mockStuden
 
 /**
  * Utilitas Pelacak Progres & Pengelola Roster Siswa untuk Panel Guru
+ *
+ * Mengatasi S2-04-13: Validasi tipe data progres secara defensif sebelum memanggil `.includes`
+ * atau operator spread, menjamin tidak ada galat tak tertangani saat data localStorage
+ * berbentuk objek atau tipe non-array.
  */
 
 /**
  * Mencatat modul yang telah dikunjungi oleh siswa ke dalam LocalStorage (berlingkup UID)
  */
 export function recordModuleVisited(moduleId, uid = null) {
-  if (!moduleId) return;
-  const currentProgress = getStoredData(STORAGE_KEYS.PROGRESS, [], uid);
+  if (!moduleId || typeof moduleId !== 'string') return;
+
+  // Baca progres dan pastikan selalu berupa Array berisi string ID yang sah
+  const rawProgress = getStoredData(STORAGE_KEYS.PROGRESS, [], uid);
+  const currentProgress = Array.isArray(rawProgress)
+    ? rawProgress.filter((id) => typeof id === 'string' && id.trim().length > 0)
+    : [];
+
   if (!currentProgress.includes(moduleId)) {
     const updated = [...currentProgress, moduleId];
     setStoredData(STORAGE_KEYS.PROGRESS, updated, uid);
@@ -21,8 +31,17 @@ export function recordModuleVisited(moduleId, uid = null) {
  * Mengambil daftar modul yang telah diselesaikan oleh siswa saat ini (berlingkup UID)
  */
 export function getStudentCompletedModules(uid = null) {
-  const visitedModules = getStoredData(STORAGE_KEYS.PROGRESS, [], uid);
-  const quizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null, uid);
+  const rawProgress = getStoredData(STORAGE_KEYS.PROGRESS, [], uid);
+  const visitedModules = Array.isArray(rawProgress)
+    ? rawProgress.filter((id) => typeof id === 'string' && id.trim().length > 0)
+    : [];
+
+  const rawQuizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null, uid);
+  const quizHistory =
+    typeof rawQuizHistory === 'object' && rawQuizHistory !== null && !Array.isArray(rawQuizHistory)
+      ? rawQuizHistory
+      : null;
+
   const completed = [...visitedModules];
 
   if (quizHistory && quizHistory.final_eval && !completed.includes('quiz')) {
@@ -40,7 +59,9 @@ export function getTeacherStudentRoster(currentUser = null) {
   const storedRoster = getStoredData(STORAGE_KEYS.STUDENTS_ROSTER, INITIAL_STUDENT_ROSTER);
   // Bersihkan data mock awal (jika tersimpan sebelumnya) dan ambil data siswa riil
   let roster = Array.isArray(storedRoster)
-    ? storedRoster.filter((s) => s && !s.id?.startsWith('std_'))
+    ? storedRoster.filter(
+        (s) => s && typeof s === 'object' && typeof s.id === 'string' && !s.id.startsWith('std_')
+      )
     : [];
 
   // Jika ada siswa yang sedang login pada sesi ini, sinkronkan datanya ke paling atas

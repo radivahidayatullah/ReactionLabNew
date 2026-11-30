@@ -19,8 +19,15 @@ export default function ModuleFiveDetail({
   const userUid = currentUser?.uid || currentUser?.id || currentUser?.userId || null;
 
   // Ambil riwayat kuis terakhir dan daftar seluruh percobaan dari localStorage berlingkup UID siswa aktif
-  const quizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null, userUid);
-  const rawLastAttempt = quizHistory ? quizHistory['final_eval'] : null;
+  const rawQuizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null, userUid);
+  const quizHistory =
+    typeof rawQuizHistory === 'object' && rawQuizHistory !== null && !Array.isArray(rawQuizHistory)
+      ? rawQuizHistory
+      : null;
+  const rawLastAttempt =
+    quizHistory && typeof quizHistory['final_eval'] === 'object' && !Array.isArray(quizHistory['final_eval'])
+      ? quizHistory['final_eval']
+      : null;
 
   // Pastikan hasil yang ditampilkan benar-benar milik pengguna yang sedang aktif (isolasi data antar-akun)
   const lastAttempt =
@@ -30,10 +37,11 @@ export default function ModuleFiveDetail({
 
   const attemptsList = quizHistory && lastAttempt
     ? Array.isArray(quizHistory.attempts)
-      ? quizHistory.attempts
+      ? quizHistory.attempts.filter((a) => a && typeof a === 'object')
       : Object.keys(quizHistory)
           .filter((k) => k.startsWith('attempt_'))
           .map((k) => quizHistory[k])
+          .filter((a) => a && typeof a === 'object')
     : [];
 
   return (

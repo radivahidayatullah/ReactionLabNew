@@ -23,7 +23,11 @@ export default function InteractiveQuiz({
   const userUid = currentUser?.uid || currentUser?.id || currentUser?.userId || null;
 
   // Baca draf kuis yang tersimpan di LocalStorage jika ada (berlingkup UID siswa aktif)
-  const savedDraft = getStoredData(STORAGE_KEYS.QUIZ_DRAFT, null, userUid);
+  const rawDraft = getStoredData(STORAGE_KEYS.QUIZ_DRAFT, null, userUid);
+  const savedDraft =
+    typeof rawDraft === 'object' && rawDraft !== null && !Array.isArray(rawDraft)
+      ? rawDraft
+      : null;
 
   // State kuis dengan inisialisasi dari draf
   const [currentIndex, setCurrentIndex] = useState(() => {
@@ -39,14 +43,22 @@ export default function InteractiveQuiz({
   });
 
   const [selectedAnswers, setSelectedAnswers] = useState(() => {
-    if (savedDraft?.selectedAnswers && typeof savedDraft.selectedAnswers === 'object') {
+    if (
+      savedDraft?.selectedAnswers &&
+      typeof savedDraft.selectedAnswers === 'object' &&
+      !Array.isArray(savedDraft.selectedAnswers)
+    ) {
       return savedDraft.selectedAnswers;
     }
     return {};
   });
 
   const [checkedAnswers, setCheckedAnswers] = useState(() => {
-    if (savedDraft?.checkedAnswers && typeof savedDraft.checkedAnswers === 'object') {
+    if (
+      savedDraft?.checkedAnswers &&
+      typeof savedDraft.checkedAnswers === 'object' &&
+      !Array.isArray(savedDraft.checkedAnswers)
+    ) {
       return savedDraft.checkedAnswers;
     }
     return {};
@@ -55,7 +67,8 @@ export default function InteractiveQuiz({
   const [hasRestoredDraft, setHasRestoredDraft] = useState(() => {
     return Boolean(
       savedDraft &&
-      (Object.keys(savedDraft.selectedAnswers || {}).length > 0 || savedDraft.currentIndex > 0)
+      ((savedDraft.selectedAnswers && typeof savedDraft.selectedAnswers === 'object' && Object.keys(savedDraft.selectedAnswers).length > 0) ||
+        (typeof savedDraft.currentIndex === 'number' && savedDraft.currentIndex > 0))
     );
   });
 
@@ -145,12 +158,17 @@ export default function InteractiveQuiz({
     const score = Math.round((correctCount / totalQuestions) * 100);
 
     // Ambil riwayat percobaan yang sudah ada sebelumnya (berlingkup UID siswa aktif)
-    const existingHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, {}, userUid) || {};
+    const rawHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, {}, userUid);
+    const existingHistory =
+      typeof rawHistory === 'object' && rawHistory !== null && !Array.isArray(rawHistory)
+        ? rawHistory
+        : {};
     const existingAttempts = Array.isArray(existingHistory.attempts)
-      ? existingHistory.attempts
+      ? existingHistory.attempts.filter((a) => a && typeof a === 'object')
       : Object.keys(existingHistory)
           .filter((k) => k.startsWith('attempt_'))
-          .map((k) => existingHistory[k]);
+          .map((k) => existingHistory[k])
+          .filter((a) => a && typeof a === 'object');
 
     const attemptNumber = existingAttempts.length + 1;
     const attemptId = `attempt_${attemptNumber}`;
