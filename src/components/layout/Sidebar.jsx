@@ -9,7 +9,6 @@ export default function Sidebar({
   activeView = 'home',
   onSelectView,
   currentUser = null,
-  isGuest = false,
   onOpenAuth,
   onLogout,
   isOpen = false,
@@ -126,8 +125,8 @@ export default function Sidebar({
         {
           id: 'teacher-panel',
           label: 'Panel Guru',
-          subtitle: currentUser?.className === 'Guru / Pendidik' ? 'Monitoring & Rekap Kelas' : 'Simulasi Rekap Kelas (Demo)',
-          badge: currentUser?.className === 'Guru / Pendidik' ? 'Akun Guru' : 'Mode Demo',
+          subtitle: 'Monitoring & Rekap Kelas',
+          badge: 'Panel Guru',
           isTeacher: true,
           icon: (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -257,11 +256,6 @@ export default function Sidebar({
             </div>
           ) : (
             <div className="sidebar-auth-card">
-              {isGuest && (
-                <div className="sidebar-guest-indicator">
-                  <span className="guest-dot">●</span> Mode Akses Tamu
-                </div>
-              )}
               <button
                 type="button"
                 className="sidebar-btn-login"

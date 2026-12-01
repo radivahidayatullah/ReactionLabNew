@@ -10,10 +10,39 @@ import { getStoredData, STORAGE_KEYS } from '../../utils/storage';
  * - Analisis Area Penguasaan & Pembahasan Diagnostik
  * - Tombol Aksi Menuju Halaman Kuis Interaktif 10 Soal
  */
-export default function ModuleFiveDetail({ chapter, onStartQuiz, onClose }) {
-  // Ambil riwayat kuis terakhir dari localStorage (jika sudah pernah mengerjakan)
-  const quizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null);
-  const lastAttempt = quizHistory ? quizHistory['final_eval'] : null;
+export default function ModuleFiveDetail({
+  chapter,
+  currentUser = null,
+  onStartQuiz,
+  onClose
+}) {
+  const userUid = currentUser?.uid || currentUser?.id || currentUser?.userId || null;
+
+  // Ambil riwayat kuis terakhir dan daftar seluruh percobaan dari localStorage berlingkup UID siswa aktif
+  const rawQuizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null, userUid);
+  const quizHistory =
+    typeof rawQuizHistory === 'object' && rawQuizHistory !== null && !Array.isArray(rawQuizHistory)
+      ? rawQuizHistory
+      : null;
+  const rawLastAttempt =
+    quizHistory && typeof quizHistory['final_eval'] === 'object' && !Array.isArray(quizHistory['final_eval'])
+      ? quizHistory['final_eval']
+      : null;
+
+  // Pastikan hasil yang ditampilkan benar-benar milik pengguna yang sedang aktif (isolasi data antar-akun)
+  const lastAttempt =
+    rawLastAttempt && (!rawLastAttempt.ownerUid || !userUid || rawLastAttempt.ownerUid === userUid)
+      ? rawLastAttempt
+      : null;
+
+  const attemptsList = quizHistory && lastAttempt
+    ? Array.isArray(quizHistory.attempts)
+      ? quizHistory.attempts.filter((a) => a && typeof a === 'object')
+      : Object.keys(quizHistory)
+          .filter((k) => k.startsWith('attempt_'))
+          .map((k) => quizHistory[k])
+          .filter((a) => a && typeof a === 'object')
+    : [];
 
   return (
     <section className="lab-worksheet-section" id="modul-5-evaluasi">
@@ -67,6 +96,51 @@ export default function ModuleFiveDetail({ chapter, onStartQuiz, onClose }) {
               </span>
             </div>
           </div>
+
+          {/* Tabel Riwayat Multi-Percobaan Kuis Siswa */}
+          {attemptsList.length > 1 && (
+            <div className="attempts-history-section">
+              <h4 className="attempts-history-title">
+                📊 Riwayat Seluruh Percobaan Siswa ({attemptsList.length} Percobaan Tersimpan):
+              </h4>
+              <div className="attempts-table-wrap">
+                <table className="attempts-table">
+                  <thead>
+                    <tr>
+                      <th>No. Percobaan</th>
+                      <th>ID Record &amp; Versi</th>
+                      <th>Skor Akhir</th>
+                      <th>Benar / Total</th>
+                      <th>Waktu Penyelesaian</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {attemptsList.map((att, idx) => (
+                      <tr key={att.attemptId || idx}>
+                        <td>
+                          <strong>Percobaan #{att.attemptNumber || idx + 1}</strong>
+                        </td>
+                        <td>
+                          <code>{att.attemptId || `attempt_${idx + 1}`}</code>{' '}
+                          <span className="text-muted-sm">(Bank {att.bankVersion || 'v1.0'})</span>
+                        </td>
+                        <td>
+                          <span className="attempt-score-tag">{att.score} / 100</span>
+                        </td>
+                        <td>
+                          {att.correctCount} dari {att.totalQuestions || 10}
+                        </td>
+                        <td className="text-muted-sm">
+                          {new Date(att.completedAt).toLocaleString('id-ID')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           <div className="result-actions">
             <button
               type="button"

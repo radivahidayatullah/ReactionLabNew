@@ -1,28 +1,47 @@
-import { getStoredData, setStoredData, STORAGE_KEYS } from './storage';
-import { INITIAL_STUDENT_ROSTER, TOTAL_LEARNING_ITEMS } from '../data/mockStudents';
+import { getStoredData, setStoredData, STORAGE_KEYS } from './storage.js';
+import { INITIAL_STUDENT_ROSTER, TOTAL_LEARNING_ITEMS } from '../data/mockStudents.js';
 
 /**
  * Utilitas Pelacak Progres & Pengelola Roster Siswa untuk Panel Guru
+ *
+ * Mengatasi S2-04-13: Validasi tipe data progres secara defensif sebelum memanggil `.includes`
+ * atau operator spread, menjamin tidak ada galat tak tertangani saat data localStorage
+ * berbentuk objek atau tipe non-array.
  */
 
 /**
- * Mencatat modul yang telah dikunjungi oleh siswa ke dalam LocalStorage
+ * Mencatat modul yang telah dikunjungi oleh siswa ke dalam LocalStorage (berlingkup UID)
  */
-export function recordModuleVisited(moduleId) {
-  if (!moduleId) return;
-  const currentProgress = getStoredData(STORAGE_KEYS.PROGRESS, []);
+export function recordModuleVisited(moduleId, uid = null) {
+  if (!moduleId || typeof moduleId !== 'string') return;
+
+  // Baca progres dan pastikan selalu berupa Array berisi string ID yang sah
+  const rawProgress = getStoredData(STORAGE_KEYS.PROGRESS, [], uid);
+  const currentProgress = Array.isArray(rawProgress)
+    ? rawProgress.filter((id) => typeof id === 'string' && id.trim().length > 0)
+    : [];
+
   if (!currentProgress.includes(moduleId)) {
     const updated = [...currentProgress, moduleId];
-    setStoredData(STORAGE_KEYS.PROGRESS, updated);
+    setStoredData(STORAGE_KEYS.PROGRESS, updated, uid);
   }
 }
 
 /**
- * Mengambil daftar modul yang telah diselesaikan oleh siswa saat ini
+ * Mengambil daftar modul yang telah diselesaikan oleh siswa saat ini (berlingkup UID)
  */
-export function getStudentCompletedModules() {
-  const visitedModules = getStoredData(STORAGE_KEYS.PROGRESS, []);
-  const quizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null);
+export function getStudentCompletedModules(uid = null) {
+  const rawProgress = getStoredData(STORAGE_KEYS.PROGRESS, [], uid);
+  const visitedModules = Array.isArray(rawProgress)
+    ? rawProgress.filter((id) => typeof id === 'string' && id.trim().length > 0)
+    : [];
+
+  const rawQuizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null, uid);
+  const quizHistory =
+    typeof rawQuizHistory === 'object' && rawQuizHistory !== null && !Array.isArray(rawQuizHistory)
+      ? rawQuizHistory
+      : null;
+
   const completed = [...visitedModules];
 
   if (quizHistory && quizHistory.final_eval && !completed.includes('quiz')) {
@@ -34,15 +53,22 @@ export function getStudentCompletedModules() {
 
 /**
  * Mengambil dan mensinkronkan seluruh roster siswa untuk ditampilkan pada Panel Guru
+ * Menjamin atribusi akurat berdasarkan UID pengguna aktif
  */
 export function getTeacherStudentRoster(currentUser = null) {
   const storedRoster = getStoredData(STORAGE_KEYS.STUDENTS_ROSTER, INITIAL_STUDENT_ROSTER);
-  let roster = [...storedRoster];
+  // Bersihkan data mock awal (jika tersimpan sebelumnya) dan ambil data siswa riil
+  let roster = Array.isArray(storedRoster)
+    ? storedRoster.filter(
+        (s) => s && typeof s === 'object' && typeof s.id === 'string' && !s.id.startsWith('std_')
+      )
+    : [];
 
   // Jika ada siswa yang sedang login pada sesi ini, sinkronkan datanya ke paling atas
   if (currentUser && currentUser.className !== 'Guru / Pendidik') {
-    const completedModules = getStudentCompletedModules();
-    const quizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null);
+    const userUid = currentUser.uid || currentUser.id || currentUser.userId || null;
+    const completedModules = getStudentCompletedModules(userUid);
+    const quizHistory = getStoredData(STORAGE_KEYS.QUIZ_HISTORY, null, userUid);
 
     const quizScore = quizHistory?.final_eval?.score ?? null;
     const correctCount = quizHistory?.final_eval?.correctCount ?? 0;
@@ -61,8 +87,8 @@ export function getTeacherStudentRoster(currentUser = null) {
     }
 
     const currentStudentRow = {
-      id: `current_${currentUser.uid || currentUser.id || 'active'}`,
-      name: currentUser.name || 'Siswa Aktif',
+      id: `current_${userUid || 'active'}`,
+      name: currentUser.name || currentUser.displayName || 'Siswa Aktif',
       email: currentUser.email || 'siswa@reactionlab.edu',
       className: currentUser.className || 'XI Fase F 1',
       lastLogin: currentUser.loggedInAt || new Date().toISOString(),

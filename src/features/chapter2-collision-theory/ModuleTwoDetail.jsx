@@ -152,7 +152,9 @@ export default function ModuleTwoDetail({ chapter, onClose, onNavigateToQuiz }) 
               // 1. Partikel lawan jenis (A bertumbukan dengan B)
               // 2. Energi kinetik melampaui ambang Energi Aktivasi (Ea)
               // 3. Orientasi tumbukan tepat (disederhanakan dalam model simulasi)
-              const activationEnergyThreshold = 3.1 - (temperature - 300) * 0.006;
+              // Ambang batas Ea bersifat konstan untuk mekanisme reaksi tetap. Sesuai Teori Tumbukan (OpenStax),
+              // kenaikan suhu TIDAK menurunkan Ea, melainkan meningkatkan kecepatan/energi kinetik partikel.
+              const activationEnergyThreshold = 3.1;
               const hasProperOrientation = Math.abs(p1.orientationAngle - p2.orientationAngle) > 60;
 
               if (
@@ -387,7 +389,7 @@ export default function ModuleTwoDetail({ chapter, onClose, onNavigateToQuiz }) 
               </span>
             </div>
             <div className="sim-academic-note">
-              ℹ️ <strong>Data Simulasi:</strong> Model partikel kinetika 2D disederhanakan untuk kebutuhan pemahaman konseptual (bukan lintasan molekuler atomik riil).
+              ℹ️ <strong>Prinsip Model Ilmiah (OpenStax Collision Theory):</strong> Ambang Energi Aktivasi (\(E_a\)) bernilai konstan untuk reaksi ini. Kenaikan suhu meningkatkan energi gerak rata-rata partikel (bukan menurunkan \(E_a\)), sehingga fraksi partikel dengan energi kinetik melampaui ambang \(E_a\) bertambah.
             </div>
           </div>
 

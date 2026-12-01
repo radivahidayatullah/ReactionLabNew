@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Header from './components/layout/Header';
 import Sidebar from './components/layout/Sidebar';
-import ModuleCard from './components/common/ModuleCard';
+import HeroShowcaseCard from './components/home/HeroShowcaseCard';
 import ModuleOneDetail from './features/chapter1-rate-basics/ModuleOneDetail';
 import ModuleTwoDetail from './features/chapter2-collision-theory/ModuleTwoDetail';
 import ModuleThreeDetail from './features/chapter3-rate-factors/ModuleThreeDetail';
@@ -10,7 +10,6 @@ import ModuleFiveDetail from './features/chapter5-evaluation/ModuleFiveDetail';
 import InteractiveQuiz from './features/quiz/InteractiveQuiz';
 import AuthPage from './features/auth/AuthPage';
 import TeacherPanel from './features/teacher/TeacherPanel';
-import ChemicalFormula from './components/chemistry/ChemicalFormula';
 import { COURSE_CHAPTERS } from './data/courseChapters';
 import { getStoredData, setStoredData, STORAGE_KEYS } from './utils/storage';
 import { subscribeToAuthChanges, logOut } from './services/firebase';
@@ -41,9 +40,6 @@ export default function App() {
     getStoredData(STORAGE_KEYS.AUTH_USER, null)
   );
 
-  // State mode tamu: aktif jika pengguna memilih "Masuk sebagai Tamu" pada sesi ini
-  const [isGuest, setIsGuest] = useState(false);
-
   // Tampilkan Halaman Login Tersendiri di awal sebelum masuk ke beranda jika belum login
   const [showAuthGate, setShowAuthGate] = useState(() => {
     const stored = getStoredData(STORAGE_KEYS.AUTH_USER, null);
@@ -63,7 +59,8 @@ export default function App() {
 
     // Catat modul yang dikunjungi untuk pelacakan ketuntasan belajar siswa
     if (viewName && (viewName.startsWith('module-') || viewName === 'quiz')) {
-      recordModuleVisited(viewName);
+      const activeUid = currentUser?.uid || currentUser?.id || null;
+      recordModuleVisited(viewName, activeUid);
     }
   };
 
@@ -83,14 +80,7 @@ export default function App() {
   // Handler saat autentikasi sukses (login / register / google sign-in)
   const handleAuthSuccess = (user) => {
     setCurrentUser(user);
-    setIsGuest(false);
-    setShowAuthGate(false);
-    handleSelectView('home');
-  };
-
-  // Handler saat pengguna memilih lanjut sebagai tamu (akses terbuka)
-  const handleGuestAccess = () => {
-    setIsGuest(true);
+    setStoredData(STORAGE_KEYS.AUTH_USER, user);
     setShowAuthGate(false);
     handleSelectView('home');
   };
@@ -104,7 +94,6 @@ export default function App() {
     }
     setStoredData(STORAGE_KEYS.AUTH_USER, null);
     setCurrentUser(null);
-    setIsGuest(false);
     setShowAuthGate(true);
     handleSelectView('home');
   };
@@ -116,10 +105,8 @@ export default function App() {
 
   // Handler pembatalan dari formulir (kembali ke posisi belajar sebelumnya)
   const handleCancelAuth = () => {
-    if (isGuest || currentUser) {
+    if (currentUser) {
       setShowAuthGate(false);
-    } else {
-      handleGuestAccess();
     }
   };
 
@@ -146,7 +133,6 @@ export default function App() {
       <AuthPage
         isStandalone={true}
         onAuthSuccess={handleAuthSuccess}
-        onGuestAccess={handleGuestAccess}
         onCancel={handleCancelAuth}
       />
     );
@@ -159,6 +145,7 @@ export default function App() {
     return (
       <div className="teacher-standalone-wrapper animate-fade-in">
         <TeacherPanel
+          key={currentUser?.uid || currentUser?.id || 'guest'}
           onBackToStudentView={() => handleSelectView('home')}
           currentUser={currentUser}
         />
@@ -176,7 +163,6 @@ export default function App() {
         activeView={activeView}
         onSelectView={handleSelectView}
         currentUser={currentUser}
-        isGuest={isGuest}
         onOpenAuth={handleOpenAuth}
         onLogout={handleLogout}
         isOpen={isSidebarOpen}
@@ -189,7 +175,6 @@ export default function App() {
           activeView={activeView}
           onSelectView={handleSelectView}
           currentUser={currentUser}
-          isGuest={isGuest}
           onOpenAuth={handleOpenAuth}
           onLogout={handleLogout}
           onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
@@ -201,6 +186,8 @@ export default function App() {
         {/* ============================================================ */}
         {activeView === 'quiz' && (
           <InteractiveQuiz
+            key={currentUser?.uid || currentUser?.id || 'guest'}
+            currentUser={currentUser}
             onBackToHome={() => handleSelectView('home')}
             onNavigateToModuleOne={() => handleSelectView('module-1')}
             onNavigateToModuleFive={() => handleSelectView('module-5')}
@@ -326,7 +313,9 @@ export default function App() {
             </div>
 
             <ModuleFiveDetail
+              key={currentUser?.uid || currentUser?.id || 'guest'}
               chapter={moduleFive}
+              currentUser={currentUser}
               onStartQuiz={() => handleSelectView('quiz')}
               onClose={() => handleSelectView('home')}
             />
@@ -334,213 +323,137 @@ export default function App() {
         )}
 
         {/* ============================================================ */}
-        {/* TAMPILAN 7: BERANDA UTAMA (HOME VIEW)                        */}
+        {/* TAMPILAN 7: BERANDA UTAMA RINGKAS (COMPACT HOME VIEW)        */}
         {/* ============================================================ */}
         {activeView === 'home' && (
           <div className="home-view animate-fade-in">
-            {/* Hero Section */}
-            <section className="hero-banner" id="hero-section">
-              {/* Notifikasi Pengguna / Banner Status Akun */}
-              {currentUser ? (
-                <div className="user-welcome-banner animate-fade-in">
-                  <span className="welcome-avatar-badge">{currentUser.avatarInitial || '👤'}</span>
-                  <div className="welcome-text">
-                    <strong>Selamat Datang, {currentUser.name}!</strong> ({currentUser.className}) — Masuk via{' '}
-                    {currentUser.provider === 'google' ? 'Akun Google Langsung' : 'Email Siswa'}. Catatan progres kuis dan aktivitas praktikum Anda tersimpan secara lokal.
-                  </div>
+            {/* Banner Status Akun Ringkas */}
+            {currentUser ? (
+              <div className="user-welcome-banner animate-fade-in">
+                <span className="welcome-avatar-badge">{currentUser.avatarInitial || '👤'}</span>
+                <div className="welcome-text">
+                  <strong>Selamat Datang, {currentUser.name}!</strong> ({currentUser.className}) — Progres belajar dan skor kuis Anda tersimpan otomatis.
                 </div>
-              ) : (
-                <div className="auth-reminder-banner animate-fade-in">
-                  <div className="reminder-left">
-                    <span className="reminder-icon">🔐</span>
-                    <div className="reminder-text">
-                      <strong>Akun Siswa / Guru:</strong> Masuk atau daftarkan akun Anda (bisa langsung pakai Akun Google) untuk menyimpan rekam jejak kuis &amp; praktikum.
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-reminder-auth"
-                    onClick={handleOpenAuth}
-                  >
-                    Masuk / Daftar Akun ➔
-                  </button>
-                </div>
-              )}
-
-              <div className="worksheet-badge-row">
-                <span className="worksheet-pill">
-                  🔬 Laboratorium Virtual Kimia SMA
-                </span>
-                <span className="target-pill">
-                  🎯 Sasaran: Siswa Kelas XI (Fase F) &amp; Guru Kimia SMA
-                </span>
-                <span className="free-access-pill">
-                  ✨ 100% Bebas Akses • Seluruh 5 Bab Lengkap
-                </span>
               </div>
-
-              <h1 className="hero-title">
-                ReactionLab: Laboratorium &amp; Lembar Belajar Laju Reaksi
-              </h1>
-
-              <p className="hero-description">
-                Platform pembelajaran interaktif kinetika kimia SMA yang menghubungkan fenomena makroskopis,
-                pergerakan partikel submikroskopis, simulasi faktor reaksi, analisis orde kuantitatif, hingga diagram energi aktivasi.
-              </p>
-
-              {/* Persona Pengguna */}
-              <div className="user-persona-grid">
-                <div className="persona-card">
-                  <div className="persona-header">
-                    <span className="persona-icon">🎓</span>
-                    <span className="persona-role">Untuk Siswa SMA Kelas XI</span>
+            ) : (
+              <div className="auth-reminder-banner animate-fade-in">
+                <div className="reminder-left">
+                  <span className="reminder-icon">🔐</span>
+                  <div className="reminder-text">
+                    <strong>Mode Tamu:</strong> Masuk dengan Akun Google atau Email agar progres &amp; nilai kuis tersimpan.
                   </div>
-                  <p className="persona-text">
-                    Belajar mandiri dengan runtutan materi terarah: memahami konsep mol &amp; molaritas, melihat tumbukan partikel, menguji faktor laju di lab virtual, hingga menguji penalaran di kuis 10 soal.
+                </div>
+                <button
+                  type="button"
+                  className="btn-reminder-auth"
+                  onClick={handleOpenAuth}
+                >
+                  Masuk / Daftar ➔
+                </button>
+              </div>
+            )}
+
+            {/* Split Hero Card Ringkas (Konsep 2 Kolom: Kiri Narasi & CTA, Kanan Pratinjau Interaktif) */}
+            <section className="compact-hero-card" id="hero-section">
+              <div className="compact-hero-grid">
+                {/* Kolom Kiri: Judul, Deskripsi Singkat, CTA, & Pintasan Fitur */}
+                <div className="hero-split-left">
+                  <div className="compact-hero-badge">
+                    <span>✨ Eksplorasi Laju Reaksi</span>
+                    <span className="badge-pill-sub">Kelas XI SMA</span>
+                  </div>
+
+                  <h1 className="compact-hero-title">
+                    Petualangan Memahami{' '}
+                    <span className="hero-highlight-pink">Laju Reaksi Kimia</span>
+                  </h1>
+
+                  <p className="compact-hero-desc">
+                    Pelajari konsep mol, amati tumbukan partikel 2D, uji 4 faktor reaksi di lab virtual, dan ukur pemahamanmu melalui kuis interaktif.
                   </p>
-                </div>
 
-                <div className="persona-card">
-                  <div className="persona-header">
-                    <span className="persona-icon">👩‍🏫</span>
-                    <span className="persona-role">Untuk Guru Kimia SMA</span>
+                  <div className="compact-hero-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-lg"
+                      onClick={() => handleSelectView('module-1')}
+                    >
+                      🚀 Mulai Belajar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-quiz-cta btn-lg"
+                      onClick={() => handleSelectView('quiz')}
+                    >
+                      📝 Kuis 10 Soal
+                    </button>
                   </div>
-                  <p className="persona-text">
-                    Media peraga praktikum virtual untuk menjelaskan pengaruh 4 variabel reaksi, penentuan orde reaksi, diagram energi, serta memantau skor kuis dan ketuntasan belajar siswa.
-                  </p>
-                  <button
-                    type="button"
-                    className="btn-persona-teacher"
-                    onClick={() => handleSelectView('teacher-panel')}
-                  >
-                    Buka Panel Guru (Mode Demonstrasi) ➔
-                  </button>
-                </div>
-              </div>
 
-              {/* Formula Model Reaksi */}
-              <div className="lab-sample-strip">
-                <span className="strip-title">🧪 Model Reaksi Praktikum:</span>
-                <div className="strip-equations">
-                  <span className="equation-tag">
-                    <ChemicalFormula formula="CaCO3(s) + 2HCl(aq) -> CaCl2(aq) + H2O(l) + CO2(g)" />
-                  </span>
-                  <span className="equation-separator">•</span>
-                  <span className="equation-tag">
-                    <ChemicalFormula formula="2NO(g) + Cl2(g) -> 2NOCl(g)" />
-                  </span>
-                </div>
-              </div>
+                  <div className="hero-chips-divider" />
 
-              {/* Tombol Aksi Hero */}
-              <div className="hero-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-lg"
-                  onClick={() => handleSelectView('module-1')}
-                >
-                  Mulai Bab 1 (Laju &amp; Mol) ➔
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-lg"
-                  onClick={() => handleSelectView('module-3')}
-                >
-                  🧪 Lab Virtual Bab 3
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-lg"
-                  onClick={() => handleSelectView('module-4')}
-                >
-                  📊 Analisis Data Bab 4
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-quiz-cta btn-lg"
-                  onClick={() => handleSelectView('quiz')}
-                >
-                  📝 Ikuti Kuis 10 Soal
-                </button>
+                  <div className="hero-feature-chips">
+                    <button
+                      type="button"
+                      className="feature-chip-btn"
+                      onClick={() => handleSelectView('module-2')}
+                    >
+                      ⚛️ Simulator Tumbukan 2D
+                    </button>
+                    <button
+                      type="button"
+                      className="feature-chip-btn"
+                      onClick={() => handleSelectView('module-3')}
+                    >
+                      🧪 Lab Virtual 4 Variabel
+                    </button>
+                    <button
+                      type="button"
+                      className="feature-chip-btn"
+                      onClick={() => handleSelectView('module-4')}
+                    >
+                      📈 Kurva Orde &amp; Ea
+                    </button>
+                  </div>
+                </div>
+
+                {/* Kolom Kanan: Kartu Pratinjau Interaktif */}
+                <div className="hero-split-right">
+                  <HeroShowcaseCard onNavigate={handleSelectView} />
+                </div>
               </div>
             </section>
 
-            {/* Bagian Semua Modul Pembelajaran Aktif (Bab 1 s.d. Bab 5) */}
-            <section className="featured-modules-row" id="modul-aktif">
-              <div className="section-header">
-                <div className="section-eyebrow">Alur Kurikulum Lengkap &amp; Mandiri</div>
-                <h2 className="section-title">Semua Modul Pembelajaran (Bab 1 s.d. Bab 5)</h2>
-                <p className="section-desc">
-                  Seluruh rangkaian materi laju reaksi telah siap digunakan: dari konsep mol, simulator teori tumbukan, laboratorium variabel, penentuan orde reaksi, hingga evaluasi akhir diagnostik.
-                </p>
+            {/* Strip Ringkas 5 Bab Kurikulum */}
+            <section className="compact-modules-section" id="modul-aktif">
+              <div className="compact-section-head">
+                <h2 className="compact-section-title">Alur Modul Pembelajaran (Bab 1 – 5)</h2>
+                <button
+                  type="button"
+                  className="compact-teacher-link"
+                  onClick={() => handleSelectView('teacher-panel')}
+                >
+                  👩‍🏫 Buka Panel Guru ➔
+                </button>
               </div>
 
-              <div className="active-modules-grid">
+              <div className="compact-modules-grid">
                 {COURSE_CHAPTERS.map((chapter) => (
-                  <ModuleCard
+                  <button
                     key={chapter.id}
-                    chapter={chapter}
-                    isSelected={false}
-                    onStartLearning={handleStartLearning}
-                  />
+                    type="button"
+                    className="compact-module-tile"
+                    onClick={() => handleStartLearning(chapter)}
+                  >
+                    <div className="tile-top-row">
+                      <span className="tile-icon">{chapter.icon}</span>
+                      <span className="tile-bab-badge">Bab {chapter.number}</span>
+                    </div>
+                    <h3 className="tile-title">{chapter.title}</h3>
+                    <span className="tile-action">Buka Modul ➔</span>
+                  </button>
                 ))}
               </div>
             </section>
-
-            {/* Ruang Rumus & Konsep Mol */}
-            <section className="standalone-formula-section" id="ruang-rumus">
-              <div className="section-header">
-                <div className="section-eyebrow">Panduan Teori &amp; Penurunan Rumus</div>
-                <h2 className="section-title">Ruang Rumus Laboratorium: Kaitan Erat Konsep Mol</h2>
-                <p className="section-desc">
-                  Laju reaksi mengukur berkurangnya jumlah mol zat reaktan terlarut per liter larutan tiap satuan detik.
-                </p>
-              </div>
-
-              <div className="mol-concept-infobox">
-                <div className="mol-info-header">
-                  <span className="mol-icon">💡</span>
-                  <h4>Mengapa Menggunakan Molaritas (mol/Liter) dan Bukan Satuan Gram?</h4>
-                </div>
-                <p className="mol-info-body">
-                  Dalam reaksi kimia, partikel-partikel bereaksi berdasarkan perbandingan <strong>jumlah mol (jumlah partikel)</strong>, bukan perbandingan massa dalam gram. Molaritas (<span className="formula-symbol">[M]</span>) mengukur kerapatan partikel terlarut:
-                </p>
-                <div className="mol-formula-callout">
-                  <span className="callout-symbol">[M]</span> ={' '}
-                  <span className="callout-fraction">
-                    <span>Jumlah Mol Zat (n, mol)</span>
-                    <span>Volume Larutan (V, Liter)</span>
-                  </span>
-                  {' '}➔{' '}
-                  <span className="callout-unit">Satuan: mol·L⁻¹</span>
-                </div>
-                <p className="mol-info-body">
-                  Sehingga laju reaksi (<span className="formula-symbol">r</span>) memiliki satuan pasti:
-                </p>
-                <div className="rate-unit-badge-row">
-                  <span className="unit-pill primary">r = |Δ[M]| / Δt</span>
-                  <span className="unit-pill accent">Satuan: M/detik atau mol·L⁻¹·s⁻¹</span>
-                  <span className="unit-pill" style={{ backgroundColor: '#f1f5f9', color: '#334155' }}>
-                    Hukum Laju: r = k [A]ˣ [B]ʸ
-                  </span>
-                </div>
-              </div>
-            </section>
-
-            {/* Banner Kurikulum Lengkap */}
-            <div className="roadmap-notice-box">
-              <div className="notice-icon">🎉</div>
-              <div className="notice-content">
-                <h5>ReactionLab 11 — Seluruh Modul Siap Digunakan:</h5>
-                <p>
-                  • <strong>Bab 1:</strong> Fondasi Laju Reaksi, Hubungan Molaritas &amp; Konsep Mol.<br />
-                  • <strong>Bab 2:</strong> Teori Tumbukan &amp; Simulator Partikel Kinetik 2D.<br />
-                  • <strong>Bab 3:</strong> Laboratorium Virtual Pengaruh 4 Variabel Reaksi (Suhu, Konsentrasi, Luas Permukaan, Katalis).<br />
-                  • <strong>Bab 4:</strong> Analisis Data Eksperimen, Penentuan Orde Reaksi, &amp; Diagram Profil Energi.<br />
-                  • <strong>Bab 5:</strong> Evaluasi Akhir Komprehensif dengan Kuis Interaktif 10 Soal &amp; Rapor Diagnostik.
-                </p>
-              </div>
-            </div>
           </div>
         )}
       </main>
@@ -561,7 +474,7 @@ export default function App() {
                 className="btn-footer-teacher"
                 onClick={() => handleSelectView('teacher-panel')}
               >
-                👨‍🏫 Panel Guru (Mode Demo)
+                👨‍🏫 Panel Guru
               </button>
             </div>
           </div>

@@ -161,7 +161,7 @@ function ChemistryBackdrop({ idPrefix = 'bg' }) {
  * 2. Register (Pendaftaran akun siswa: Nama, Akun Email, Kelas, Kata Sandi)
  * 3. Forgot Password (Pengiriman email reset kata sandi resmi Firebase)
  */
-function AuthPage({ onAuthSuccess, onGuestAccess, onCancel, isStandalone = false }) {
+function AuthPage({ onAuthSuccess, onCancel, isStandalone = false }) {
   // Mode aktif: 'login' | 'register' | 'forgot'
   const [authMode, setAuthMode] = useState('login');
 
@@ -695,24 +695,6 @@ function AuthPage({ onAuthSuccess, onGuestAccess, onCancel, isStandalone = false
           </div>
         </div>
       )}
-
-      {/* Box Opsi Akses Terbuka / Mode Tamu */}
-      <div className="auth-guest-box">
-        <div className="guest-box-header">
-          <span className="guest-box-icon">🚀</span>
-          <div className="guest-box-text">
-            <strong>Ingin Langsung Belajar Tanpa Akun?</strong>
-            <p>ReactionLab 11 100% bebas akses. Anda dapat langsung membuka seluruh materi Bab 1–5 dan kuis interaktif tanpa mendaftar.</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="btn btn-guest-portal"
-          onClick={onGuestAccess || onCancel}
-        >
-          Masuk sebagai Tamu (Mode Terbuka) ➔
-        </button>
-      </div>
     </div>
   );
 
@@ -787,7 +769,6 @@ function AuthPage({ onAuthSuccess, onGuestAccess, onCancel, isStandalone = false
               <div className="portal-guarantee-row">
                 <span className="guarantee-pill">✓ 100% Gratis &amp; Terbuka</span>
                 <span className="guarantee-pill">✓ Standar Kurikulum Merdeka Fase F</span>
-                <span className="guarantee-pill">✓ Mendukung Mode Akses Tamu</span>
               </div>
             </div>
           </div>
