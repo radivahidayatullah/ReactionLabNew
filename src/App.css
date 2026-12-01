@@ -3210,10 +3210,72 @@
   padding-top: 1.5rem;
 }
 
+.table-header-flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.table-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .table-section-title {
   font-size: 1rem;
   font-weight: 800;
   color: var(--text-primary);
+  margin: 0;
+}
+
+.table-persist-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.725rem;
+  font-weight: 700;
+  color: #0369a1;
+  background-color: #f0f9ff;
+  border: 1px solid #bae6fd;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+}
+
+.persist-dot {
+  color: #0284c7;
+  font-size: 0.75rem;
+}
+
+.btn-table-reset {
+  background-color: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-table-reset:hover {
+  background-color: #ffe4e6;
+  border-color: #fda4af;
+}
+
+.table-feedback-alert {
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-md);
   margin-bottom: 0.75rem;
 }
 
@@ -3767,80 +3829,9 @@
   transform: translateY(-1px);
 }
 
-/* Pembungkus Halaman Autentikasi Terpadu */
-.auth-page-wrapper {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 1.5rem 0 3rem;
-  width: 100%;
-}
-
-.auth-card {
-  position: relative;
-  width: 100%;
-  max-width: 480px;
-  background-color: #ffffff;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  padding: 2.25rem 2rem;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
-}
-
-.auth-close-btn {
-  position: absolute;
-  top: 1.15rem;
-  right: 1.15rem;
-  background: transparent;
-  border: none;
-  font-size: 1.1rem;
-  color: var(--text-secondary);
-  cursor: pointer;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  transition: all var(--transition-fast);
-}
-
-.auth-close-btn:hover {
-  background-color: var(--bg-tertiary);
-  color: var(--text-primary);
-}
-
-.auth-header {
-  text-align: center;
-  margin-bottom: 1.5rem;
-}
-
-.auth-logo-badge {
-  width: 52px;
-  height: 52px;
-  margin: 0 auto 0.75rem;
-  background: linear-gradient(135deg, var(--color-primary-light) 0%, var(--color-accent-light) 100%);
-  border: 1px solid var(--border-medium);
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.75rem;
-}
-
-.auth-title {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  margin: 0 0 0.4rem;
-}
-
-.auth-subtitle {
-  font-size: 0.825rem;
-  color: var(--text-secondary);
-  line-height: 1.45;
-  margin: 0;
-}
+/* ============================================================
+   8.1 KOMPONEN BERSAMA FORMULIR AUTENTIKASI (LAYOUT UTAMA DI AuthPage.css)
+   ============================================================ */
 
 /* Pesan Banner Peringatan / Sukses */
 .auth-alert-banner {
@@ -3864,31 +3855,6 @@
   background-color: #f0fdf4;
   border: 1px solid #bbf7d0;
   color: #15803d;
-}
-
-/* Tombol Masuk dengan Akun Google */
-.btn-google-auth {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  background-color: #ffffff;
-  border: 1.5px solid #cbd5e1;
-  border-radius: var(--radius-md);
-  padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: #1e293b;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-.btn-google-auth:hover:not(:disabled) {
-  background-color: #f8fafc;
-  border-color: #94a3b8;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
 }
 
 .btn-google-auth:disabled {
@@ -4000,14 +3966,6 @@
   line-height: 1.35;
 }
 
-.btn-auth-submit {
-  margin-top: 0.5rem;
-  padding: 0.75rem 1rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-  border-radius: var(--radius-md);
-}
-
 .auth-switch-footer {
   text-align: center;
   margin-top: 1.25rem;
@@ -4062,207 +4020,6 @@
   margin-bottom: 1.25rem;
 }
 
-/* Opsi Lanjut Belajar Mode Tamu */
-.auth-guest-notice {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border-light);
-  text-align: center;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.link-guest-btn {
-  background: none;
-  border: none;
-  color: var(--color-accent);
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-  padding: 0;
-}
-
-/* ============================================================
-   9. HALAMAN LOGIN TERSENDIRI (STANDALONE ENTRY PORTAL)
-   ============================================================ */
-.portal-page-wrapper {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f7f9fd 0%, #e8f1fc 52%, #fceaf1 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2.5rem 1.25rem;
-}
-
-.portal-container {
-  max-width: 1120px;
-  width: 100%;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1.15fr 0.9fr;
-  gap: 2.75rem;
-  align-items: center;
-}
-
-.portal-hero-pane {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.portal-brand-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.portal-logo-icon {
-  width: 46px;
-  height: 46px;
-  background: linear-gradient(135deg, var(--color-primary-light) 0%, var(--color-accent-light) 100%);
-  border: 1.5px solid var(--border-medium);
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.6rem;
-  box-shadow: 0 2px 6px rgba(59, 118, 203, 0.12);
-  flex-shrink: 0;
-}
-
-.portal-brand-meta {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-}
-
-.portal-brand-title {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.portal-brand-sub {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-
-.portal-badge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background-color: var(--color-accent-light);
-  color: var(--color-accent-hover);
-  border: 1px solid var(--border-pink);
-  padding: 0.35rem 0.85rem;
-  border-radius: var(--radius-full);
-  font-size: 0.775rem;
-  font-weight: 700;
-  width: fit-content;
-}
-
-.portal-heading {
-  font-size: 2.15rem;
-  font-weight: 900;
-  color: var(--text-primary);
-  line-height: 1.22;
-  margin: 0.5rem 0 0.6rem;
-  letter-spacing: -0.02em;
-}
-
-.portal-subheading {
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin: 0 0 0.5rem;
-}
-
-.portal-highlights-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.85rem;
-  margin: 0.5rem 0;
-}
-
-.portal-highlight-card {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(6px);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  padding: 0.85rem;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-  transition: all var(--transition-fast);
-}
-
-.portal-highlight-card:hover {
-  transform: translateY(-2px);
-  border-color: #93c5fd;
-  background-color: #ffffff;
-}
-
-.portal-highlight-card .highlight-icon {
-  font-size: 1.35rem;
-  flex-shrink: 0;
-  margin-top: 0.1rem;
-}
-
-.portal-highlight-card strong {
-  display: block;
-  font-size: 0.8rem;
-  color: var(--text-primary);
-  font-weight: 700;
-  margin-bottom: 0.2rem;
-}
-
-.portal-highlight-card p {
-  font-size: 0.725rem;
-  color: var(--text-secondary);
-  line-height: 1.35;
-  margin: 0;
-}
-
-.portal-guarantee-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.guarantee-pill {
-  font-size: 0.725rem;
-  font-weight: 700;
-  color: #065f46;
-  background-color: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  padding: 0.3rem 0.65rem;
-  border-radius: var(--radius-full);
-}
-
-.portal-card-pane {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-}
-
-/* Kotak Khusus Opsi Masuk Mode Tamu */
-.auth-guest-box {
-  margin-top: 1.35rem;
-  padding: 1rem 1.15rem;
-  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
-  border: 1.5px dashed #93c5fd;
-  border-radius: var(--radius-md);
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
 .guest-box-header {
   display: flex;
   align-items: flex-start;
@@ -4293,74 +4050,7 @@
   margin: 0;
 }
 
-.btn-guest-portal {
-  width: 100%;
-  background-color: #ffffff;
-  color: var(--color-primary);
-  border: 1.5px solid var(--color-primary);
-  padding: 0.65rem 1rem;
-  border-radius: var(--radius-md);
-  font-size: 0.85rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  text-align: center;
-}
-
-.btn-guest-portal:hover {
-  background-color: var(--color-primary-light);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(2, 132, 199, 0.15);
-}
-
-/* Responsivitas Layar Tablet & Smartphone */
-@media (max-width: 960px) {
-  .portal-container {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-  }
-
-  .portal-hero-pane {
-    align-items: center;
-    text-align: center;
-  }
-
-  .portal-brand-meta {
-    text-align: left;
-  }
-
-  .portal-heading {
-    font-size: 1.85rem;
-  }
-
-  .portal-subheading {
-    max-width: 600px;
-  }
-
-  .portal-guarantee-row {
-    justify-content: center;
-  }
-}
-
-/* Responsivitas pada Layar Smartphone */
 @media (max-width: 480px) {
-  .portal-page-wrapper {
-    padding: 1.25rem 0.75rem;
-  }
-
-  .portal-highlights-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .portal-heading {
-    font-size: 1.5rem;
-  }
-
-  .auth-card {
-    padding: 1.5rem 1.15rem;
-    border-radius: var(--radius-md);
-  }
-
   .auth-reminder-banner {
     flex-direction: column;
     align-items: flex-start;

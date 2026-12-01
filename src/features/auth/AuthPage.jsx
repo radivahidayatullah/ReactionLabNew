@@ -6,6 +6,152 @@ import {
   registerWithEmail,
   resetUserPassword
 } from '../../services/firebase';
+import './AuthPage.css';
+
+/**
+ * Ikon Labu Erlenmeyer Kimia dengan cairan gradasi biru-pink & gelembung animasi halus
+ */
+function AnimatedFlaskLogo({ idPrefix = 'flask' }) {
+  const gradId = `${idPrefix}-liquid-grad`;
+  const orbitGradId = `${idPrefix}-orbit-grad`;
+  return (
+    <svg
+      className="animated-flask-svg"
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="10" y1="26" x2="38" y2="42" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#3b82f6" />
+          <stop offset="52%" stopColor="#8b5cf6" />
+          <stop offset="100%" stopColor="#ec4899" />
+        </linearGradient>
+        <linearGradient id={orbitGradId} x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.65" />
+          <stop offset="100%" stopColor="#f472b6" stopOpacity="0.65" />
+        </linearGradient>
+      </defs>
+
+      {/* Cincin Orbital Halus Mengelilingi Labu */}
+      <ellipse
+        className="flask-orbit-ring"
+        cx="24"
+        cy="24"
+        rx="20"
+        ry="8"
+        transform="rotate(-24 24 24)"
+        stroke={`url(#${orbitGradId})`}
+        strokeWidth="1.25"
+        strokeDasharray="4 3"
+      />
+
+      {/* Bibir dan Badan Labu Erlenmeyer */}
+      <path
+        d="M19 8H29M20.5 8V17.2L11.6 33.4C10.5 35.4 11.9 38 14.2 38H33.8C36.1 38 37.5 35.4 36.4 33.4L27.5 17.2V8"
+        stroke="#334155"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="rgba(255,255,255,0.65)"
+      />
+
+      {/* Cairan Reaksi Gradasi Biru - Pink */}
+      <path
+        d="M14.7 27.8C18.2 26.5 21.5 28.8 25 27.6C28.2 26.5 31 27.1 33.3 27.8L35.4 31.8C36.2 33.5 35 35.8 33.1 35.8H14.9C13 35.8 11.8 33.5 12.6 31.8L14.7 27.8Z"
+        fill={`url(#${gradId})`}
+      />
+
+      {/* Gelembung Mikro Reaksi Halus */}
+      <circle className="flask-bubble-1" cx="20" cy="33" r="1.5" fill="#ffffff" fillOpacity="0.9" />
+      <circle className="flask-bubble-2" cx="26.5" cy="34" r="1.2" fill="#ffffff" fillOpacity="0.85" />
+      <circle className="flask-bubble-3" cx="23.2" cy="30.5" r="1" fill="#ffffff" fillOpacity="0.8" />
+    </svg>
+  );
+}
+
+/**
+ * Lapisan Latar Belakang Kimia: Orb gradasi lembut, struktur molekul minimalis, & gelembung lambat
+ */
+function ChemistryBackdrop({ idPrefix = 'bg' }) {
+  const hexGradId = `${idPrefix}-hex-grad`;
+  const atomGradId = `${idPrefix}-atom-grad`;
+  const bondGradId = `${idPrefix}-bond-grad`;
+
+  return (
+    <div className="chem-bg-layer" aria-hidden="true">
+      {/* Cahaya Ambient Biru & Pink yang Lembut */}
+      <div className="chem-ambient-orb chem-orb-blue" />
+      <div className="chem-ambient-orb chem-orb-pink" />
+      <div className="chem-ambient-orb chem-orb-center" />
+
+      {/* 1. Struktur Cincin Benzena Minimalis (Kiri Atas) */}
+      <svg className="chem-floating-molecule chem-molecule-hex" viewBox="0 0 120 120" fill="none">
+        <defs>
+          <linearGradient id={hexGradId} x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#3b82f6" />
+            <stop offset="100%" stopColor="#ec4899" />
+          </linearGradient>
+        </defs>
+        <polygon
+          points="60,14 98,36 98,80 60,102 22,80 22,36"
+          stroke={`url(#${hexGradId})`}
+          strokeWidth="2"
+          fill="none"
+        />
+        <circle cx="60" cy="58" r="22" stroke={`url(#${hexGradId})`} strokeWidth="1.5" strokeDasharray="5 4" />
+        <circle cx="60" cy="14" r="4" fill="#60a5fa" />
+        <circle cx="98" cy="36" r="4" fill="#a78bfa" />
+        <circle cx="98" cy="80" r="4" fill="#f472b6" />
+        <circle cx="60" cy="102" r="4" fill="#ec4899" />
+        <circle cx="22" cy="80" r="4" fill="#818cf8" />
+        <circle cx="22" cy="36" r="4" fill="#3b82f6" />
+      </svg>
+
+      {/* 2. Orbital Atom Sederhana (Tengah Bawah) */}
+      <svg className="chem-floating-molecule chem-molecule-atom" viewBox="0 0 120 120" fill="none">
+        <defs>
+          <linearGradient id={atomGradId} x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#2563eb" />
+            <stop offset="100%" stopColor="#ec4899" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="60" cy="60" rx="46" ry="18" transform="rotate(30 60 60)" stroke={`url(#${atomGradId})`} strokeWidth="1.75" />
+        <ellipse cx="60" cy="60" rx="46" ry="18" transform="rotate(-30 60 60)" stroke={`url(#${atomGradId})`} strokeWidth="1.75" />
+        <ellipse cx="60" cy="60" rx="46" ry="18" transform="rotate(90 60 60)" stroke={`url(#${atomGradId})`} strokeWidth="1.5" strokeDasharray="4 4" />
+        <circle cx="60" cy="60" r="7" fill={`url(#${atomGradId})`} />
+        <circle cx="99" cy="37" r="3.5" fill="#ec4899" />
+        <circle cx="21" cy="83" r="3.5" fill="#3b82f6" />
+      </svg>
+
+      {/* 3. Ikatan Molekul H2O / Kovalen (Kanan Atas) */}
+      <svg className="chem-floating-molecule chem-molecule-bond" viewBox="0 0 120 120" fill="none">
+        <defs>
+          <linearGradient id={bondGradId} x1="15" y1="20" x2="105" y2="100" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ec4899" />
+            <stop offset="100%" stopColor="#3b82f6" />
+          </linearGradient>
+        </defs>
+        <line x1="60" y1="42" x2="28" y2="76" stroke={`url(#${bondGradId})`} strokeWidth="2.5" strokeLinecap="round" />
+        <line x1="60" y1="42" x2="92" y2="76" stroke={`url(#${bondGradId})`} strokeWidth="2.5" strokeLinecap="round" />
+        <circle cx="60" cy="42" r="13" fill="rgba(236, 72, 153, 0.25)" stroke="#ec4899" strokeWidth="1.8" />
+        <circle cx="28" cy="76" r="9" fill="rgba(59, 130, 246, 0.25)" stroke="#3b82f6" strokeWidth="1.8" />
+        <circle cx="92" cy="76" r="9" fill="rgba(59, 130, 246, 0.25)" stroke="#3b82f6" strokeWidth="1.8" />
+      </svg>
+
+      {/* 4. Aliran Gelembung Reaksi Halus (6 gelembung terpisah) */}
+      <div className="chem-bubble-stream">
+        <span className="chem-bubble b1" />
+        <span className="chem-bubble b2" />
+        <span className="chem-bubble b3" />
+        <span className="chem-bubble b4" />
+        <span className="chem-bubble b5" />
+        <span className="chem-bubble b6" />
+      </div>
+    </div>
+  );
+}
 
 /**
  * Komponen AuthPage (Halaman Autentikasi ReactionLab 11)
@@ -216,7 +362,7 @@ function AuthPage({ onAuthSuccess, onCancel, isStandalone = false }) {
       {/* Brand & Judul Header Autentikasi */}
       <div className="auth-header">
         <div className="auth-logo-badge" aria-hidden="true">
-          ⚗️
+          <AnimatedFlaskLogo idPrefix="auth-card" />
         </div>
         <h2 className="auth-title">
           {authMode === 'login' && 'Masuk ke ReactionLab 11'}
@@ -556,11 +702,14 @@ function AuthPage({ onAuthSuccess, onCancel, isStandalone = false }) {
   if (isStandalone) {
     return (
       <div className="portal-page-wrapper animate-fade-in">
+        <ChemistryBackdrop idPrefix="portal" />
         <div className="portal-container">
           {/* Sisi Kiri: Informasi Laboratorium & Panduan Kurikulum SMA */}
           <div className="portal-hero-pane">
             <div className="portal-brand-row">
-              <div className="portal-logo-icon" aria-hidden="true">⚗️</div>
+              <div className="portal-logo-icon" aria-hidden="true">
+                <AnimatedFlaskLogo idPrefix="portal-hero" />
+              </div>
               <div className="portal-brand-meta">
                 <span className="portal-brand-title">ReactionLab <span className="brand-badge">11</span></span>
                 <span className="portal-brand-sub">Platform Kimia SMA Kelas XI</span>
@@ -573,7 +722,8 @@ function AuthPage({ onAuthSuccess, onCancel, isStandalone = false }) {
               </div>
 
               <h1 className="portal-heading">
-                Laboratorium &amp; Lembar Belajar Laju Reaksi
+                Laboratorium &amp; Lembar Belajar{' '}
+                <span className="portal-heading-gradient">Laju Reaksi</span>
               </h1>
 
               <p className="portal-subheading">
@@ -635,6 +785,7 @@ function AuthPage({ onAuthSuccess, onCancel, isStandalone = false }) {
   // Tampilan kartu autentikasi standar (misal saat dipanggil dari dalam aplikasi)
   return (
     <div className="auth-page-wrapper animate-fade-in">
+      <ChemistryBackdrop idPrefix="embedded" />
       {renderAuthCard()}
     </div>
   );
