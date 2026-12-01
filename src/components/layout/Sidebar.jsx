@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './Sidebar.css';
 
 /**
  * Komponen Sidebar Navigasi ReactionLab 11
- * Menampilkan navigasi sisi samping dengan desain minimalis, rapi, dan mudah diakses.
+ * Menampilkan navigasi sisi samping dengan desain ringkas, rapi, dan mudah diakses.
  */
 export default function Sidebar({
   activeView = 'home',
@@ -14,12 +14,24 @@ export default function Sidebar({
   isOpen = false,
   onClose
 }) {
+  const [isMateriOpen, setIsMateriOpen] = useState(false);
+
   const handleItemClick = (viewId) => {
     onSelectView(viewId);
     if (onClose) {
       onClose();
     }
   };
+
+  const materiItems = [
+    { id: 'module-1', label: 'Bab 1 · Konsep Laju & Mol' },
+    { id: 'module-2', label: 'Bab 2 · Teori Tumbukan' },
+    { id: 'module-3', label: 'Bab 3 · Faktor Laju Reaksi' },
+    { id: 'module-4', label: 'Bab 4 · Analisis & Energi' },
+    { id: 'module-5', label: 'Bab 5 · Evaluasi Mandiri' }
+  ];
+
+  const isMateriActive = materiItems.some((m) => m.id === activeView);
 
   const navSections = [
     {
@@ -39,71 +51,8 @@ export default function Sidebar({
       ]
     },
     {
-      title: 'MATERI & PRAKTIKUM',
-      items: [
-        {
-          id: 'module-1',
-          label: 'Bab 1 · Konsep Laju & Mol',
-          subtitle: 'Pengertian Laju & Molaritas',
-          badge: 'Bab 1',
-          icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-          )
-        },
-        {
-          id: 'module-2',
-          label: 'Bab 2 · Teori Tumbukan',
-          subtitle: 'Simulator Partikel 2D',
-          badge: 'Bab 2',
-          icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-            </svg>
-          )
-        },
-        {
-          id: 'module-3',
-          label: 'Bab 3 · Faktor Laju Reaksi',
-          subtitle: 'Lab Virtual 4 Variabel',
-          badge: 'Bab 3',
-          icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M10 2v7.31L4.2 18.2A2 2 0 0 0 5.8 21h12.4a2 2 0 0 0 1.6-2.8L14 9.31V2" />
-              <path d="M8.5 2h7" />
-              <path d="M7 16h10" />
-            </svg>
-          )
-        },
-        {
-          id: 'module-4',
-          label: 'Bab 4 · Analisis & Energi',
-          subtitle: 'Orde Reaksi & Diagram Ea',
-          badge: 'Bab 4',
-          icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="20" x2="18" y2="10" />
-              <line x1="12" y1="20" x2="12" y2="4" />
-              <line x1="6" y1="20" x2="6" y2="14" />
-              <line x1="2" y1="20" x2="22" y2="20" />
-            </svg>
-          )
-        },
-        {
-          id: 'module-5',
-          label: 'Bab 5 · Evaluasi Mandiri',
-          subtitle: 'Rangkuman & Diagnostik',
-          badge: 'Bab 5',
-          icon: (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-          )
-        }
-      ]
+      title: 'MATERI',
+      isMateriGroup: true
     },
     {
       title: 'ASESMEN & PENGAJAR',
@@ -191,36 +140,77 @@ export default function Sidebar({
             <div key={sIdx} className="sidebar-nav-group">
               <div className="sidebar-group-title">{section.title}</div>
               <div className="sidebar-group-items">
-                {section.items.map((item) => {
-                  const isActive = activeView === item.id;
-                  let itemClasses = 'sidebar-nav-item';
-                  if (isActive) itemClasses += ' active';
-                  if (item.isHighlight) itemClasses += ' is-highlight';
-                  if (item.isTeacher) itemClasses += ' is-teacher';
-
-                  return (
+                {section.isMateriGroup ? (
+                  <>
                     <button
-                      key={item.id}
                       type="button"
-                      className={itemClasses}
-                      onClick={() => handleItemClick(item.id)}
-                      title={item.label}
+                      className={`sidebar-nav-item ${isMateriActive ? 'active' : ''}`}
+                      onClick={() => setIsMateriOpen((prev) => !prev)}
+                      aria-expanded={isMateriOpen}
+                      title="Materi Pembelajaran Bab 1 – 5"
                     >
                       <span className="sidebar-item-icon" aria-hidden="true">
-                        {item.icon}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                        </svg>
                       </span>
                       <div className="sidebar-item-text">
-                        <span className="sidebar-item-label">{item.label}</span>
-                        {item.subtitle && (
-                          <span className="sidebar-item-subtitle">{item.subtitle}</span>
-                        )}
+                        <span className="sidebar-item-label">Materi</span>
+                        <span className="sidebar-item-subtitle">Bab 1 – 5 Laju Reaksi</span>
                       </div>
-                      {item.badge && (
-                        <span className="sidebar-item-badge">{item.badge}</span>
-                      )}
+                      <span className="sidebar-item-badge">
+                        5 Bab {isMateriOpen ? '▴' : '▾'}
+                      </span>
                     </button>
-                  );
-                })}
+
+                    {isMateriOpen && (
+                      <div className="sidebar-submenu">
+                        {materiItems.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            className={`sidebar-submenu-item ${activeView === m.id ? 'active' : ''}`}
+                            onClick={() => handleItemClick(m.id)}
+                          >
+                            {m.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  section.items.map((item) => {
+                    const isActive = activeView === item.id;
+                    let itemClasses = 'sidebar-nav-item';
+                    if (isActive) itemClasses += ' active';
+                    if (item.isHighlight) itemClasses += ' is-highlight';
+                    if (item.isTeacher) itemClasses += ' is-teacher';
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={itemClasses}
+                        onClick={() => handleItemClick(item.id)}
+                        title={item.label}
+                      >
+                        <span className="sidebar-item-icon" aria-hidden="true">
+                          {item.icon}
+                        </span>
+                        <div className="sidebar-item-text">
+                          <span className="sidebar-item-label">{item.label}</span>
+                          {item.subtitle && (
+                            <span className="sidebar-item-subtitle">{item.subtitle}</span>
+                          )}
+                        </div>
+                        {item.badge && (
+                          <span className="sidebar-item-badge">{item.badge}</span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
           ))}
