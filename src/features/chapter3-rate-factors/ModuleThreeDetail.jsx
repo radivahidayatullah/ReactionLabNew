@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import ChemicalFormula from '../../components/chemistry/ChemicalFormula';
 import { getStoredData, setStoredData, STORAGE_KEYS } from '../../utils/storage';
 
-export const INITIAL_EXPERIMENT_LOGS = [
+const INITIAL_EXPERIMENT_LOGS = [
   {
     id: 1,
     name: 'Percobaan 1 (Standar)',
