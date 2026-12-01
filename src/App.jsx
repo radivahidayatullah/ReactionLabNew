@@ -457,38 +457,6 @@ export default function App() {
           </div>
         )}
       </main>
-
-      {/* Footer Aplikasi */}
-      <footer className="app-footer">
-        <div className="footer-inner">
-          <div className="footer-left">
-            <span className="footer-logo">⚗️ ReactionLab 11</span>
-            <p className="footer-tagline">
-              Platform Edukasi Terbuka Kinetika Kimia SMA Kelas XI. Membantu siswa memahami konsep mol, molaritas, teori tumbukan, faktor reaksi, dan orde reaksi melalui lembar belajar terarah.
-            </p>
-            <div className="footer-principles">
-              <span className="principle-pill">✓ 100% Gratis &amp; Terbuka</span>
-              <span className="principle-pill">✓ Standar Ilmiah Kimia SMA</span>
-              <button
-                type="button"
-                className="btn-footer-teacher"
-                onClick={() => handleSelectView('teacher-panel')}
-              >
-                👨‍🏫 Panel Guru
-              </button>
-            </div>
-          </div>
-
-          <div className="footer-right">
-            <div className="footer-ref">
-              Sesuai panduan dokumen <code>PRD.md</code> &amp; <code>AGENT.md</code>.
-            </div>
-            <div className="footer-copyright">
-              © 2026 ReactionLab 11 — Laboratorium &amp; Lembar Belajar Laju Reaksi.
-            </div>
-          </div>
-        </div>
-      </footer>
       </div>
     </div>
   );
