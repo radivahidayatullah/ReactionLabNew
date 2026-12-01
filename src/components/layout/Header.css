@@ -50,7 +50,7 @@
 
 .btn-hamburger:hover {
   background-color: var(--color-primary-light);
-  border-color: #bfdbfe;
+  border-color: var(--color-primary-soft);
   color: var(--color-primary);
 }
 
@@ -103,9 +103,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background-color: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
+  background-color: var(--color-accent-light);
+  color: var(--color-accent-hover);
+  border: 1px solid var(--border-pink);
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.35rem 0.75rem;
@@ -114,7 +114,7 @@
 }
 
 .badge-dot {
-  color: #16a34a;
+  color: var(--color-accent);
   font-size: 0.65rem;
 }
 
@@ -123,9 +123,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background-color: #0f172a;
+  background: linear-gradient(135deg, #4b74b8 0%, #5b78b8 100%);
   color: #ffffff;
-  border: 1px solid #334155;
+  border: 1px solid #3f63a1;
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.375rem 0.8rem;
@@ -136,8 +136,8 @@
 }
 
 .header-teacher-tag {
-  background: rgba(255, 255, 255, 0.18);
-  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
   font-size: 0.65rem;
   font-weight: 700;
   padding: 0.1rem 0.4rem;
@@ -147,7 +147,7 @@
 }
 
 .btn-quick-teacher:hover {
-  background-color: #1e293b;
+  background: linear-gradient(135deg, #3b63a6 0%, #4b68a6 100%);
   transform: translateY(-1px);
 }
 
@@ -156,18 +156,18 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background-color: #f8fafc;
+  background-color: var(--bg-secondary);
   border: 1px solid var(--border-light);
   padding: 0.25rem 0.65rem 0.25rem 0.35rem;
   border-radius: var(--radius-full);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 2px rgba(59, 118, 203, 0.05);
 }
 
 .user-top-avatar {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -197,13 +197,13 @@
 .user-top-role {
   font-size: 0.65rem;
   font-weight: 600;
-  color: #059669;
+  color: var(--color-primary);
 }
 
 .btn-top-logout {
   background: transparent;
-  border: 1px solid #fecaca;
-  color: #dc2626;
+  border: 1px solid var(--border-pink);
+  color: var(--color-accent-hover);
   font-size: 0.65rem;
   font-weight: 700;
   padding: 0.2rem 0.45rem;
@@ -213,8 +213,8 @@
 }
 
 .btn-top-logout:hover {
-  background-color: #fee2e2;
-  border-color: #ef4444;
+  background-color: var(--color-accent-light);
+  border-color: var(--color-accent);
 }
 
 /* Auth Group */
@@ -225,9 +225,9 @@
 }
 
 .top-guest-badge {
-  background-color: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #475569;
+  background-color: var(--bg-tertiary);
+  border: 1px solid var(--border-medium);
+  color: var(--text-secondary);
   font-size: 0.725rem;
   font-weight: 700;
   padding: 0.3rem 0.6rem;
@@ -239,7 +239,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  background: linear-gradient(135deg, var(--color-primary) 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, #638ee0 100%);
   color: #ffffff;
   border: none;
   padding: 0.375rem 0.8rem;
@@ -247,7 +247,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.2);
+  box-shadow: 0 2px 4px rgba(59, 118, 203, 0.2);
   transition: all var(--transition-fast);
   white-space: nowrap;
 }

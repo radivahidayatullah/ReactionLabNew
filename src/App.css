@@ -87,7 +87,7 @@
    1. HERO SECTION & WORKSHEET HEADER
    ============================================================ */
 .hero-banner {
-  background: linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #eef5ff 55%, #fdf1f6 100%);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
   padding: 2.25rem 2rem;
@@ -118,19 +118,19 @@
 .worksheet-pill {
   background-color: var(--color-primary-light);
   color: var(--color-primary);
-  border: 1px solid #bae6fd;
+  border: 1px solid var(--color-primary-soft);
 }
 
 .target-pill {
-  background-color: #fef3c7;
-  color: #92400e;
-  border: 1px solid #fde68a;
+  background-color: var(--color-accent-light);
+  color: var(--color-accent-hover);
+  border: 1px solid var(--border-pink);
 }
 
 .free-access-pill {
-  background-color: #d1fae5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background-color: var(--bg-tertiary);
+  color: var(--color-primary-hover);
+  border: 1px solid var(--border-medium);
 }
 
 .hero-title {
@@ -251,14 +251,14 @@
 }
 
 .btn-quiz-cta {
-  background-color: #10b981;
+  background-color: var(--color-accent);
   color: #ffffff;
-  border-color: #059669;
+  border-color: var(--color-accent-hover);
 }
 
 .btn-quiz-cta:hover {
-  background-color: #059669;
-  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2);
+  background-color: var(--color-accent-hover);
+  box-shadow: 0 4px 10px rgba(212, 98, 141, 0.22);
 }
 
 /* ============================================================
@@ -318,8 +318,8 @@
 }
 
 .module-card--active {
-  border-color: #93c5fd;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.08);
+  border-color: var(--color-primary-soft);
+  box-shadow: 0 4px 12px rgba(59, 118, 203, 0.08);
 }
 
 .module-card--active:hover {
@@ -1881,7 +1881,7 @@
 
 .quiz-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--color-primary) 0%, #10b981 100%);
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-accent) 100%);
   transition: width 0.3s ease;
 }
 
@@ -3032,7 +3032,7 @@
 
 .syringe-plunger {
   height: 100%;
-  background: linear-gradient(90deg, #bae6fd 0%, #38bdf8 100%);
+  background: linear-gradient(90deg, var(--color-primary-light) 0%, #8fb8f0 100%);
   transition: width 0.2s linear;
   display: flex;
   align-items: center;
@@ -3043,7 +3043,7 @@
 .plunger-label {
   font-size: 0.7rem;
   font-weight: 800;
-  color: #0369a1;
+  color: var(--color-primary-hover);
   white-space: nowrap;
 }
 
@@ -3691,8 +3691,8 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  background-color: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: linear-gradient(135deg, var(--color-primary-light) 0%, var(--bg-pink-soft) 100%);
+  border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   padding: 0.75rem 1.15rem;
   margin-bottom: 1.25rem;
@@ -3702,7 +3702,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -3714,7 +3714,7 @@
 
 .welcome-text {
   font-size: 0.85rem;
-  color: #166534;
+  color: var(--text-primary);
   line-height: 1.4;
 }
 
@@ -3723,8 +3723,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background-color: var(--bg-pink-soft);
+  border: 1px solid var(--border-pink);
   border-radius: var(--radius-md);
   padding: 0.75rem 1.15rem;
   margin-bottom: 1.25rem;
@@ -3743,12 +3743,12 @@
 
 .reminder-text {
   font-size: 0.825rem;
-  color: #1e40af;
+  color: var(--color-accent-hover);
   line-height: 1.35;
 }
 
 .btn-reminder-auth {
-  background: linear-gradient(135deg, var(--color-primary) 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
   color: #ffffff;
   border: none;
   padding: 0.45rem 0.95rem;
@@ -3758,7 +3758,7 @@
   cursor: pointer;
   white-space: nowrap;
   transition: all var(--transition-fast);
-  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.25);
+  box-shadow: 0 2px 6px rgba(59, 118, 203, 0.22);
   flex-shrink: 0;
 }
 
@@ -3819,8 +3819,8 @@
   width: 52px;
   height: 52px;
   margin: 0 auto 0.75rem;
-  background-color: var(--color-primary-light);
-  border: 1px solid #bfdbfe;
+  background: linear-gradient(135deg, var(--color-primary-light) 0%, var(--color-accent-light) 100%);
+  border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
@@ -4087,7 +4087,7 @@
    ============================================================ */
 .portal-page-wrapper {
   min-height: 100vh;
-  background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 55%, #f0fdf4 100%);
+  background: linear-gradient(135deg, #f7f9fd 0%, #e8f1fc 52%, #fceaf1 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4119,14 +4119,14 @@
 .portal-logo-icon {
   width: 46px;
   height: 46px;
-  background-color: #ffffff;
-  border: 1.5px solid #bfdbfe;
+  background: linear-gradient(135deg, var(--color-primary-light) 0%, var(--color-accent-light) 100%);
+  border: 1.5px solid var(--border-medium);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.6rem;
-  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.12);
+  box-shadow: 0 2px 6px rgba(59, 118, 203, 0.12);
   flex-shrink: 0;
 }
 
@@ -4155,9 +4155,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background-color: var(--color-primary-light);
-  color: var(--color-primary);
-  border: 1px solid #bae6fd;
+  background-color: var(--color-accent-light);
+  color: var(--color-accent-hover);
+  border: 1px solid var(--border-pink);
   padding: 0.35rem 0.85rem;
   border-radius: var(--radius-full);
   font-size: 0.775rem;
