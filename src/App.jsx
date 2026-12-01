@@ -13,7 +13,11 @@ import TeacherPanel from './features/teacher/TeacherPanel';
 import { COURSE_CHAPTERS } from './data/courseChapters';
 import { getStoredData, setStoredData, STORAGE_KEYS } from './utils/storage';
 import { subscribeToAuthChanges, logOut } from './services/firebase';
-import { recordModuleVisited } from './utils/studentTracker';
+import {
+  hydrateUserFromFirestore,
+  syncModuleProgressToFirestore
+} from './services/firestoreService';
+import { recordModuleVisited, getStudentCompletedModules } from './utils/studentTracker';
 import './App.css';
 
 /**
@@ -61,28 +65,49 @@ export default function App() {
     if (viewName && (viewName.startsWith('module-') || viewName === 'quiz')) {
       const activeUid = currentUser?.uid || currentUser?.id || null;
       recordModuleVisited(viewName, activeUid);
+      if (activeUid) {
+        const completed = getStudentCompletedModules(activeUid);
+        syncModuleProgressToFirestore(activeUid, completed);
+      }
     }
   };
 
-  // Sinkronisasi Sesi Firebase Authentication secara Otomatis
+  // Sinkronisasi Sesi Firebase Authentication & Cloud Firestore secara Otomatis
   useEffect(() => {
-    const unsubscribe = subscribeToAuthChanges((firebaseUser) => {
+    let isMounted = true;
+    const unsubscribe = subscribeToAuthChanges(async (firebaseUser) => {
       if (firebaseUser) {
         setCurrentUser(firebaseUser);
         setStoredData(STORAGE_KEYS.AUTH_USER, firebaseUser);
         setShowAuthGate(false);
+
+        const hydratedUser = await hydrateUserFromFirestore(firebaseUser);
+        if (isMounted && hydratedUser) {
+          setCurrentUser(hydratedUser);
+          setStoredData(STORAGE_KEYS.AUTH_USER, hydratedUser);
+        }
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
   }, []);
 
   // Handler saat autentikasi sukses (login / register / google sign-in)
-  const handleAuthSuccess = (user) => {
+  const handleAuthSuccess = async (user) => {
     setCurrentUser(user);
     setStoredData(STORAGE_KEYS.AUTH_USER, user);
     setShowAuthGate(false);
     handleSelectView('home');
+
+    // Pulihkan profil, progres & riwayat kuis dari Firestore (atau buat dokumen baru jika belum ada)
+    const hydratedUser = await hydrateUserFromFirestore(user);
+    if (hydratedUser) {
+      setCurrentUser(hydratedUser);
+      setStoredData(STORAGE_KEYS.AUTH_USER, hydratedUser);
+    }
   };
 
   // Handler saat pengguna keluar (logout Firebase resmi) -> kembali ke halaman login tersendiri
@@ -212,7 +237,9 @@ export default function App() {
             </div>
 
             <ModuleOneDetail
+              key={currentUser?.uid || currentUser?.id || 'guest'}
               chapter={moduleOne}
+              currentUser={currentUser}
               onClose={() => handleSelectView('home')}
               onNavigateToQuiz={() => handleSelectView('quiz')}
             />
@@ -262,7 +289,9 @@ export default function App() {
             </div>
 
             <ModuleThreeDetail
+              key={currentUser?.uid || currentUser?.id || 'guest'}
               chapter={moduleThree}
+              currentUser={currentUser}
               onClose={() => handleSelectView('home')}
               onNavigateToQuiz={() => handleSelectView('quiz')}
             />

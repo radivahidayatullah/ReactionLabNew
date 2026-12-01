@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import ChemicalFormula from '../../components/chemistry/ChemicalFormula';
 import { getStoredData, setStoredData, STORAGE_KEYS } from '../../utils/storage';
+import { syncLabStateToFirestore, isCloudSyncEligible } from '../../services/firestoreService';
 
 const SIMULATION_ID = 'ch1_rate_basics_calculator';
 
@@ -72,7 +73,10 @@ function validateAndSanitizeCalcParams(raw) {
  * - Kalkulator Perhitungan Laju Interaktif dengan Persistensi Storage Otomatis
  * - Tombol Lanjut ke Kuis Pemahaman 10 Soal
  */
-export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) {
+export default function ModuleOneDetail({ chapter, currentUser = null, onClose, onNavigateToQuiz }) {
+  const userUid = currentUser?.uid || currentUser?.id || null;
+  const isFirstRenderRef = useRef(true);
+
   // State untuk memilih tab/bagian materi aktif
   const [activeSectionId, setActiveSectionId] = useState(
     chapter.learningSections ? chapter.learningSections[0].id : 'sec-1-1'
@@ -84,26 +88,26 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
 
   // Inisialisasi state parameter kalkulator dari storage (mendukung tutup/buka & refresh)
   const [initialMoles, setInitialMoles] = useState(() => {
-    const stored = getStoredData(STORAGE_KEYS.MODULE1_CALC, null) ||
-                   getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module1_calc;
+    const stored = getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid)?.module1_calc ||
+                   getStoredData(STORAGE_KEYS.MODULE1_CALC, null);
     return validateAndSanitizeCalcParams(stored).initialMoles;
   });
 
   const [finalMoles, setFinalMoles] = useState(() => {
-    const stored = getStoredData(STORAGE_KEYS.MODULE1_CALC, null) ||
-                   getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module1_calc;
+    const stored = getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid)?.module1_calc ||
+                   getStoredData(STORAGE_KEYS.MODULE1_CALC, null);
     return validateAndSanitizeCalcParams(stored).finalMoles;
   });
 
   const [volumeLiters, setVolumeLiters] = useState(() => {
-    const stored = getStoredData(STORAGE_KEYS.MODULE1_CALC, null) ||
-                   getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module1_calc;
+    const stored = getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid)?.module1_calc ||
+                   getStoredData(STORAGE_KEYS.MODULE1_CALC, null);
     return validateAndSanitizeCalcParams(stored).volumeLiters;
   });
 
   const [timeSeconds, setTimeSeconds] = useState(() => {
-    const stored = getStoredData(STORAGE_KEYS.MODULE1_CALC, null) ||
-                   getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module1_calc;
+    const stored = getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid)?.module1_calc ||
+                   getStoredData(STORAGE_KEYS.MODULE1_CALC, null);
     return validateAndSanitizeCalcParams(stored).timeSeconds;
   });
 
@@ -117,7 +121,7 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
     Math.abs(volumeLiters - DEFAULT_CALC_PARAMS.volumeLiters) > 0.001 ||
     Math.abs(timeSeconds - DEFAULT_CALC_PARAMS.timeSeconds) > 0.001;
 
-  // Sinkronisasi otomatis ke LocalStorage setiap kali ada parameter kalkulator yang berubah
+  // Sinkronisasi otomatis ke LocalStorage dan Cloud Firestore (terdebounce) setiap parameter berubah
   useEffect(() => {
     const payload = {
       simulationId: SIMULATION_ID,
@@ -131,12 +135,28 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
     // Simpan ke key spesifik MODULE1_CALC dan juga ke LAB_STATE.module1_calc
     setStoredData(STORAGE_KEYS.MODULE1_CALC, payload);
 
-    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}) || {};
-    setStoredData(STORAGE_KEYS.LAB_STATE, {
-      ...existingLab,
-      module1_calc: payload
-    });
-  }, [initialMoles, finalMoles, volumeLiters, timeSeconds]);
+    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid) || {};
+    setStoredData(
+      STORAGE_KEYS.LAB_STATE,
+      {
+        ...existingLab,
+        module1_calc: payload
+      },
+      userUid
+    );
+
+    if (isFirstRenderRef.current) {
+      isFirstRenderRef.current = false;
+      return;
+    }
+
+    if (isCloudSyncEligible(userUid)) {
+      const timer = setTimeout(() => {
+        syncLabStateToFirestore(userUid, { module1_calc: payload });
+      }, 600);
+      return () => clearTimeout(timer);
+    }
+  }, [initialMoles, finalMoles, volumeLiters, timeSeconds, userUid]);
 
   // Handler reset ke nilai awal dengan konfirmasi pembatalan
   const handleConfirmReset = () => {
@@ -153,11 +173,19 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
     };
     setStoredData(STORAGE_KEYS.MODULE1_CALC, defaultPayload);
 
-    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}) || {};
-    setStoredData(STORAGE_KEYS.LAB_STATE, {
-      ...existingLab,
-      module1_calc: defaultPayload
-    });
+    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid) || {};
+    setStoredData(
+      STORAGE_KEYS.LAB_STATE,
+      {
+        ...existingLab,
+        module1_calc: defaultPayload
+      },
+      userUid
+    );
+
+    if (isCloudSyncEligible(userUid)) {
+      syncLabStateToFirestore(userUid, { module1_calc: defaultPayload });
+    }
   };
 
   // Perhitungan matematis konseptual

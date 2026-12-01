@@ -10,6 +10,7 @@ import {
   updateProfile,
   onAuthStateChanged
 } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 /**
  * Konfigurasi Firebase dari Variabel Lingkungan (.env.local)
@@ -38,12 +39,14 @@ const firebaseConfig = {
 // Inisialisasi aman (mencegah crash browser jika kredensial .env.local belum diisi)
 let appInstance = null;
 let authInstance = null;
+let dbInstance = null;
 let googleProviderInstance = null;
 
 if (isFirebaseConfigured) {
   try {
     appInstance = initializeApp(firebaseConfig);
     authInstance = getAuth(appInstance);
+    dbInstance = getFirestore(appInstance);
     googleProviderInstance = new GoogleAuthProvider();
     googleProviderInstance.setCustomParameters({
       prompt: 'select_account'
@@ -52,6 +55,7 @@ if (isFirebaseConfigured) {
     console.warn('Inisialisasi Firebase gagal, beralih ke mode simulasi lokal:', err);
     appInstance = null;
     authInstance = null;
+    dbInstance = null;
     googleProviderInstance = null;
   }
 } else {
@@ -62,6 +66,8 @@ if (isFirebaseConfigured) {
 
 export const app = appInstance;
 export const auth = authInstance;
+export const db = dbInstance;
+export const isFirestoreEnabled = Boolean(dbInstance);
 export const googleProvider = googleProviderInstance;
 
 /**

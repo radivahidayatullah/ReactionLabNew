@@ -1,10 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   getTeacherStudentRoster,
   formatIndonesianDateTime,
   getRelativeTimeText,
   exportRosterToCSV
 } from '../../utils/studentTracker';
+import { isFirestoreEnabled } from '../../services/firebase';
+import { subscribeToFirestoreRoster } from '../../services/firestoreService';
 import './TeacherPanel.css';
 
 /**
@@ -12,12 +14,74 @@ import './TeacherPanel.css';
  *
  * Dirancang khusus dan terisolasi dari menu materi/bab siswa:
  * - Menampilkan daftar siswa, kelas/rombel, waktu login, skor kuis, dan persentase ketuntasan belajar.
+ * - Terhubung ke Cloud Firestore untuk pemantauan real-time (dengan fallback aman ke penyimpanan lokal).
  * - Dilengkapi fitur filter kelas, pencarian siswa real-time, pengurutan data, dan ekspor CSV.
  * - Menyediakan modal rincian pengerjaan 5 bab modul dan kuis per siswa.
  */
 export default function TeacherPanel({ onBackToStudentView, currentUser = null }) {
-  // State data roster siswa (tersinkronisasi dengan siswa aktif)
-  const [students] = useState(() => getTeacherStudentRoster(currentUser));
+  // State data roster lokal awal
+  const [localStudents] = useState(() => getTeacherStudentRoster(currentUser));
+  const [cloudStudents, setCloudStudents] = useState([]);
+  const [firestoreStatus, setFirestoreStatus] = useState(
+    isFirestoreEnabled ? 'connecting' : 'disabled'
+  ); // 'connecting' | 'connected' | 'error' | 'disabled'
+  const [firestoreErrorCode, setFirestoreErrorCode] = useState(null);
+
+  // Berlangganan pembaruan daftar siswa real-time dari Cloud Firestore
+  useEffect(() => {
+    if (!isFirestoreEnabled) {
+      return undefined;
+    }
+
+    const unsubscribe = subscribeToFirestoreRoster(
+      (fetchedStudents) => {
+        setCloudStudents(fetchedStudents);
+        setFirestoreStatus('connected');
+        setFirestoreErrorCode(null);
+      },
+      (error) => {
+        setFirestoreStatus('error');
+        setFirestoreErrorCode(error?.code || 'unknown');
+      }
+    );
+
+    return () => {
+      if (typeof unsubscribe === 'function') {
+        unsubscribe();
+      }
+    };
+  }, [currentUser]);
+
+  // Gabungkan daftar siswa Cloud Firestore dengan sesi lokal aktif tanpa duplikasi
+  const students = useMemo(() => {
+    const activeUid = currentUser?.uid || currentUser?.id || null;
+    const activeEmail = currentUser?.email?.toLowerCase() || null;
+
+    if (firestoreStatus === 'connected') {
+      const merged = cloudStudents.map((s) => ({
+        ...s,
+        isCurrentSession: Boolean(
+          (activeUid && s.uid === activeUid) ||
+            (activeEmail && s.email?.toLowerCase() === activeEmail)
+        )
+      }));
+
+      // Tambahkan baris sesi lokal aktif jika belum ada di snapshot cloud (mis. tamu/simulasi)
+      for (const localRow of localStudents) {
+        const existsInCloud = merged.some(
+          (c) =>
+            (localRow.uid && c.uid === localRow.uid) ||
+            (localRow.email && c.email?.toLowerCase() === localRow.email.toLowerCase())
+        );
+        if (!existsInCloud) {
+          merged.push(localRow);
+        }
+      }
+      return merged;
+    }
+
+    return localStudents;
+  }, [cloudStudents, localStudents, firestoreStatus, currentUser]);
 
   // State filter & pencarian
   const [selectedClass, setSelectedClass] = useState('Semua');
@@ -27,8 +91,17 @@ export default function TeacherPanel({ onBackToStudentView, currentUser = null }
   // State modal detail siswa terpilih
   const [selectedStudentDetail, setSelectedStudentDetail] = useState(null);
 
-  // Daftar opsi kelas
-  const availableClasses = ['Semua', 'XI Fase F 1', 'XI Fase F 2', 'XI Fase F 3', 'XI MIPA 1'];
+  // Daftar opsi kelas (dinamis mencakup rombel standar + rombel yang muncul di Firestore)
+  const availableClasses = useMemo(() => {
+    const defaults = ['Semua', 'XI Fase F 1', 'XI Fase F 2', 'XI Fase F 3', 'XI MIPA 1'];
+    const dynamicSet = new Set(defaults);
+    students.forEach((s) => {
+      if (s.className && s.className !== 'Guru / Pendidik') {
+        dynamicSet.add(s.className);
+      }
+    });
+    return Array.from(dynamicSet);
+  }, [students]);
 
   // Modul kurikulum untuk pengecekan detail siswa
   const moduleChecklist = [
@@ -284,10 +357,47 @@ export default function TeacherPanel({ onBackToStudentView, currentUser = null }
             <h2 className="roster-heading">Daftar Hasil Belajar &amp; Aktivitas Siswa</h2>
             <span className="roster-count-badge">Menampilkan {filteredStudents.length} Siswa</span>
           </div>
-          <span className="auto-sync-indicator" title="Data pemantauan aktivitas siswa aktif di perangkat ini">
-            <span className="pulse-dot">●</span> Pemantauan Siswa Aktif
-          </span>
+          {firestoreStatus === 'connected' ? (
+            <span
+              className="auto-sync-indicator firestore-connected"
+              title="Terhubung langsung ke database Cloud Firestore. Perubahan progres dan kuis siswa diperbarui otomatis."
+            >
+              <span className="pulse-dot live">●</span> Cloud Firestore Aktif (Real-Time)
+            </span>
+          ) : firestoreStatus === 'connecting' ? (
+            <span
+              className="auto-sync-indicator firestore-connecting"
+              title="Sedang menghubungkan ke database Cloud Firestore..."
+            >
+              <span className="pulse-dot">●</span> Menghubungkan Firestore...
+            </span>
+          ) : firestoreStatus === 'error' ? (
+            <span
+              className="auto-sync-indicator firestore-warning"
+              title={`Akses Firestore terbatas (${firestoreErrorCode || 'error'}). Menampilkan data lokal perangkat.`}
+            >
+              <span className="pulse-dot warn">●</span> Mode Lokal (Izin Firestore Terbatas)
+            </span>
+          ) : (
+            <span
+              className="auto-sync-indicator"
+              title="Data pemantauan aktivitas siswa aktif di perangkat ini"
+            >
+              <span className="pulse-dot">●</span> Pemantauan Siswa Lokal
+            </span>
+          )}
         </div>
+
+        {firestoreStatus === 'error' && (
+          <div className="firestore-notice-banner" role="status">
+            <span>
+              ℹ️ <strong>Koneksi Firestore Terbatas ({firestoreErrorCode === 'permission-denied' ? 'Izin Ditolak / Belum Login' : firestoreErrorCode || 'Offline'}):</strong>{' '}
+              {firestoreErrorCode === 'permission-denied'
+                ? 'Pastikan Anda sudah masuk dengan akun terdaftar dan Firestore Security Rules di Firebase Console mengizinkan pembacaan koleksi "users". Saat ini menampilkan data sesi lokal.'
+                : 'Tidak dapat menjangkau Cloud Firestore. Saat ini menampilkan data sesi lokal perangkat.'}
+            </span>
+          </div>
+        )}
 
         {filteredStudents.length === 0 ? (
           <div className="teacher-empty-state">

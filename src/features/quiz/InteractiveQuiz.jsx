@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { REACTION_RATE_QUIZ_QUESTIONS, QUIZ_BANK_VERSION } from '../../data/quizBank';
 import { getStoredData, setStoredData, clearStoredData, STORAGE_KEYS } from '../../utils/storage';
+import { syncQuizHistoryToFirestore, isCloudSyncEligible } from '../../services/firestoreService';
 
 /**
  * Komponen Halaman Kuis Interaktif (10 Soal Laju Reaksi)
@@ -78,6 +79,7 @@ export default function InteractiveQuiz({
 
   // Status persistensi penyimpanan riwayat kuis ('saved' | 'failed')
   const [saveStatus, setSaveStatus] = useState('saved');
+  const [cloudSyncStatus, setCloudSyncStatus] = useState('idle'); // 'idle' | 'syncing' | 'synced' | 'error' | 'local-only'
   const [pendingHistory, setPendingHistory] = useState(null);
   const [copyFeedback, setCopyFeedback] = useState('');
 
@@ -215,6 +217,16 @@ export default function InteractiveQuiz({
     }
 
     setIsQuizCompleted(true);
+
+    // Sinkronkan juga ke Cloud Firestore jika pengguna masuk dengan akun Firebase
+    if (isCloudSyncEligible(userUid)) {
+      setCloudSyncStatus('syncing');
+      syncQuizHistoryToFirestore(userUid, updatedHistory, activeUser).then((res) => {
+        setCloudSyncStatus(res?.success ? 'synced' : 'error');
+      });
+    } else {
+      setCloudSyncStatus('local-only');
+    }
   };
 
   // Ulangi kuis dari awal
@@ -230,6 +242,7 @@ export default function InteractiveQuiz({
     setIsQuizCompleted(false);
     setCurrentAttemptInfo(null);
     setSaveStatus('saved');
+    setCloudSyncStatus('idle');
     setPendingHistory(null);
     setCopyFeedback('');
   };
@@ -370,9 +383,19 @@ export default function InteractiveQuiz({
               <div className="save-status-header">
                 <span className="save-status-icon">✓</span>
                 <div>
-                  <h4 className="save-status-title">Hasil Evaluasi Berhasil Tersimpan</h4>
+                  <h4 className="save-status-title">
+                    {cloudSyncStatus === 'synced'
+                      ? 'Hasil Evaluasi Tersimpan di Cloud Firestore & Perangkat'
+                      : 'Hasil Evaluasi Berhasil Tersimpan'}
+                  </h4>
                   <p className="save-status-text">
-                    Data percobaan kuis telah tersimpan secara lokal pada perangkat Anda dan dapat ditinjau kembali di lembar Bab 5.
+                    {cloudSyncStatus === 'synced'
+                      ? 'Data percobaan kuis Anda telah disinkronkan secara otomatis ke database Cloud Firestore dan perangkat ini.'
+                      : cloudSyncStatus === 'syncing'
+                      ? 'Menyimpan ke perangkat dan menyinkronkan ke Cloud Firestore...'
+                      : cloudSyncStatus === 'error'
+                      ? 'Tersimpan secara lokal pada perangkat Anda (sinkronisasi Cloud Firestore sedang tertunda karena izin/jaringan).'
+                      : 'Data percobaan kuis telah tersimpan secara lokal pada perangkat Anda dan dapat ditinjau kembali di lembar Bab 5.'}
                   </p>
                 </div>
               </div>
