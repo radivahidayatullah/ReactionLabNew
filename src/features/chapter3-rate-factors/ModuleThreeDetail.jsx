@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ChemicalFormula from '../../components/chemistry/ChemicalFormula';
 import { getStoredData, setStoredData, STORAGE_KEYS } from '../../utils/storage';
+import { syncLabStateToFirestore, isCloudSyncEligible } from '../../services/firestoreService';
 
 const INITIAL_EXPERIMENT_LOGS = [
   {
@@ -31,7 +32,10 @@ const INITIAL_EXPERIMENT_LOGS = [
  * - Stopwatch reaksi, animasi gelembung gas CO2, dan tabel perbandingan eksperimen persisten.
  * - Uji Pemahaman Variabel Kontrol Bab 3.
  */
-export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }) {
+export default function ModuleThreeDetail({ chapter, currentUser = null, onClose, onNavigateToQuiz }) {
+  const userUid = currentUser?.uid || currentUser?.id || null;
+  const isFirstParamRenderRef = useRef(true);
+
   // Tab materi aktif (3.1 s.d. 3.4)
   const [activeSectionId, setActiveSectionId] = useState(
     chapter.learningSections ? chapter.learningSections[0].id : 'sec-3-1'
@@ -40,8 +44,8 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
   // Parameter Laboratorium Virtual (dipulihkan dari storage jika ada)
   const [hclConcentration, setHclConcentration] = useState(() => {
     const stored =
-      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null) ||
-      getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module3_params;
+      getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid)?.module3_params ||
+      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null);
     if (stored && [0.5, 1.0, 2.0].includes(Number(stored.hclConcentration))) {
       return Number(stored.hclConcentration);
     }
@@ -50,8 +54,8 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
 
   const [temperatureCelsius, setTemperatureCelsius] = useState(() => {
     const stored =
-      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null) ||
-      getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module3_params;
+      getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid)?.module3_params ||
+      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null);
     if (stored && [25, 40, 60].includes(Number(stored.temperatureCelsius))) {
       return Number(stored.temperatureCelsius);
     }
@@ -60,8 +64,8 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
 
   const [solidForm, setSolidForm] = useState(() => {
     const stored =
-      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null) ||
-      getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module3_params;
+      getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid)?.module3_params ||
+      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null);
     if (stored && ['chunks', 'powder'].includes(stored.solidForm)) {
       return stored.solidForm;
     }
@@ -70,8 +74,8 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
 
   const [hasCatalyst, setHasCatalyst] = useState(() => {
     const stored =
-      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null) ||
-      getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module3_params;
+      getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid)?.module3_params ||
+      getStoredData(STORAGE_KEYS.MODULE3_PARAMS, null);
     if (stored && typeof stored.hasCatalyst === 'boolean') {
       return stored.hasCatalyst;
     }
@@ -87,8 +91,8 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
   // Riwayat tabel data eksperimen yang disimpan siswa (dipulihkan dari storage)
   const [experimentLogs, setExperimentLogs] = useState(() => {
     const stored =
-      getStoredData(STORAGE_KEYS.MODULE3_LOGS, null) ||
-      getStoredData(STORAGE_KEYS.LAB_STATE, {})?.module3_experiments;
+      getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid)?.module3_experiments ||
+      getStoredData(STORAGE_KEYS.MODULE3_LOGS, null);
 
     if (Array.isArray(stored) && stored.length > 0) {
       const isValid = stored.every(
@@ -105,7 +109,7 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
   const [saveFeedback, setSaveFeedback] = useState('');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
-  // Simpan parameter lab ke storage setiap kali ada perubahan
+  // Simpan parameter lab ke storage dan Firestore setiap kali ada perubahan
   useEffect(() => {
     const params = {
       hclConcentration,
@@ -114,12 +118,28 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
       hasCatalyst
     };
     setStoredData(STORAGE_KEYS.MODULE3_PARAMS, params);
-    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}) || {};
-    setStoredData(STORAGE_KEYS.LAB_STATE, {
-      ...existingLab,
-      module3_params: params
-    });
-  }, [hclConcentration, temperatureCelsius, solidForm, hasCatalyst]);
+    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid) || {};
+    setStoredData(
+      STORAGE_KEYS.LAB_STATE,
+      {
+        ...existingLab,
+        module3_params: params
+      },
+      userUid
+    );
+
+    if (isFirstParamRenderRef.current) {
+      isFirstParamRenderRef.current = false;
+      return;
+    }
+
+    if (isCloudSyncEligible(userUid)) {
+      const timer = setTimeout(() => {
+        syncLabStateToFirestore(userUid, { module3_params: params });
+      }, 600);
+      return () => clearTimeout(timer);
+    }
+  }, [hclConcentration, temperatureCelsius, solidForm, hasCatalyst, userUid]);
 
   // Mini Kuis Refleksi Bab 3
   const [selectedQuizOpt, setSelectedQuizOpt] = useState(null);
@@ -204,13 +224,21 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
 
     // Persistensikan ke storage browser
     setStoredData(STORAGE_KEYS.MODULE3_LOGS, updated);
-    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}) || {};
-    setStoredData(STORAGE_KEYS.LAB_STATE, {
-      ...existingLab,
-      module3_experiments: updated
-    });
+    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid) || {};
+    setStoredData(
+      STORAGE_KEYS.LAB_STATE,
+      {
+        ...existingLab,
+        module3_experiments: updated
+      },
+      userUid
+    );
 
-    setSaveFeedback(`✓ Percobaan ${nextId} berhasil ditambahkan dan disimpan secara persisten di browser.`);
+    if (isCloudSyncEligible(userUid)) {
+      syncLabStateToFirestore(userUid, { module3_experiments: updated });
+    }
+
+    setSaveFeedback(`✓ Percobaan ${nextId} berhasil ditambahkan dan disimpan secara persisten${isCloudSyncEligible(userUid) ? ' di browser & Cloud Firestore' : ' di browser'}.`);
     setTimeout(() => {
       setSaveFeedback('');
     }, 4000);
@@ -220,11 +248,19 @@ export default function ModuleThreeDetail({ chapter, onClose, onNavigateToQuiz }
   const handleConfirmResetLogs = () => {
     setExperimentLogs(INITIAL_EXPERIMENT_LOGS);
     setStoredData(STORAGE_KEYS.MODULE3_LOGS, INITIAL_EXPERIMENT_LOGS);
-    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}) || {};
-    setStoredData(STORAGE_KEYS.LAB_STATE, {
-      ...existingLab,
-      module3_experiments: INITIAL_EXPERIMENT_LOGS
-    });
+    const existingLab = getStoredData(STORAGE_KEYS.LAB_STATE, {}, userUid) || {};
+    setStoredData(
+      STORAGE_KEYS.LAB_STATE,
+      {
+        ...existingLab,
+        module3_experiments: INITIAL_EXPERIMENT_LOGS
+      },
+      userUid
+    );
+
+    if (isCloudSyncEligible(userUid)) {
+      syncLabStateToFirestore(userUid, { module3_experiments: INITIAL_EXPERIMENT_LOGS });
+    }
     setShowResetConfirm(false);
     setSaveFeedback('Tabel perbandingan berhasil diatur ulang ke kondisi percobaan standar awal.');
     setTimeout(() => {
