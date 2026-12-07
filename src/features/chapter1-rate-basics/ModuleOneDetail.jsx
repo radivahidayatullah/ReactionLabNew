@@ -621,16 +621,22 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
             </div>
 
             <div className="step-box">
-              <div className="step-num">Langkah 2: Menghitung Molaritas Awal & Sisa</div>
+              <div className="step-num">Langkah 2: Menghitung Molaritas Reaktan [A] &amp; Produk [B]</div>
               <div className="step-calc">
-                [A]₁ = {initialMoles.toFixed(2)} mol / {volumeLiters.toFixed(1)} L ={' '}
+                [A]₁ (awal) = {initialMoles.toFixed(2)} mol / {volumeLiters.toFixed(1)} L ={' '}
                 <strong>{initialConcentration.toFixed(3)} M</strong>
                 <br />
-                [A]₂ = {finalMoles.toFixed(2)} mol / {volumeLiters.toFixed(1)} L ={' '}
+                [A]₂ (tersisa) = {finalMoles.toFixed(2)} mol / {volumeLiters.toFixed(1)} L ={' '}
                 <strong>{finalConcentration.toFixed(3)} M</strong>
                 <br />
                 Δ[A] = {finalConcentration.toFixed(3)} - {initialConcentration.toFixed(3)} ={' '}
                 <strong>{deltaConcentration.toFixed(3)} M</strong>
+                <br />
+                [B] terbentuk ([A]₁ - [A]₂) ={' '}
+                <strong>{Math.max(0, initialConcentration - finalConcentration).toFixed(3)} M</strong>{' '}
+                <span style={{ fontSize: '0.82em', color: 'var(--text-secondary)' }}>
+                  (dari {Math.max(0, initialMoles - finalMoles).toFixed(2)} mol A yang bereaksi menjadi B)
+                </span>
               </div>
             </div>
 
@@ -661,7 +667,7 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
           <span className="card-badge-accent">📊 Data Simulasi &amp; Grafik</span>
           <h3 className="card-title-styled">Profil Perubahan Konsentrasi terhadap Waktu [Reaksi: A → B]</h3>
           <p className="card-desc-styled">
-            Grafik di bawah ini terhubung langsung dengan kalkulator di atas: perhatikan bagaimana konsentrasi reaktan [A] menurun sementara produk [B] bertambah seiring waktu.
+            Grafik di bawah ini terhubung langsung dengan kalkulator di atas: setiap zat A yang bereaksi (n₁ − n₂) berkurang konsentrasinya dan berubah menjadi Produk B yang terbentuk ([B]ₜ = [A]₀ − [A]ₜ).
           </p>
         </div>
 
@@ -672,8 +678,8 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
               <thead>
                 <tr>
                   <th>Waktu t (s)</th>
-                  <th>[A] Reaktan (M)</th>
-                  <th>[B] Produk (M)</th>
+                  <th>[A] Reaktan Tersisa (M)</th>
+                  <th>[B] Produk Terbentuk (M)</th>
                 </tr>
               </thead>
               <tbody>
@@ -810,10 +816,10 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
             </svg>
             <div className="chart-legend-row">
               <span className="legend-chip blue">
-                ● Reaktan [A] {isZeroRate ? 'tetap konstan (r = 0)' : 'berkurang (-Δ[A]/Δt)'}
+                ● Reaktan [A] tersisa {isZeroRate ? '(tetap konstan, r = 0)' : '(berkurang: -Δ[A]/Δt)'}
               </span>
               <span className="legend-chip green">
-                ● Produk [B] {isZeroRate ? 'belum terbentuk (0 M)' : 'bertambah (+Δ[B]/Δt)'}
+                ● Produk [B] terbentuk {isZeroRate ? '(belum terbentuk, 0 M)' : '(bertambah = [A]₀ - [A]ₜ)'}
               </span>
             </div>
           </div>
