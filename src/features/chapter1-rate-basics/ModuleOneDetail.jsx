@@ -211,10 +211,10 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
   });
 
   // Skala koordinat grafik SVG
-  // X: 40 sampai 300 (lebar = 260 px)
+  // X: 52 sampai 282 (lebar = 230 px) — menyisakan ruang aman di kiri untuk label Y dan di kanan untuk legenda kurva
   // Y: 140 (konsentrasi = 0 M) sampai 25 (konsentrasi maksimum, tinggi = 115 px)
   const maxPlotConc = Math.max(initialConcentration * 1.15, 0.1);
-  const getSvgX = (t) => 40 + (timeSeconds > 0 ? (t / timeSeconds) * 260 : 0);
+  const getSvgX = (t) => 52 + (timeSeconds > 0 ? (t / timeSeconds) * 230 : 0);
   const getSvgY = (c) => 140 - (maxPlotConc > 0 ? (c / maxPlotConc) * 115 : 0);
 
   // Sampel titik kontinu untuk kurva SVG mulus (30 titik)
@@ -238,19 +238,18 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
     .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)},${p.yB.toFixed(1)}`)
     .join(' ');
 
-  // Posisi dinamis label ujung kurva agar informatif dan tidak bertabrakan
-  const labelX = 265;
-  const labelT = timeSeconds * (225 / 260);
-  const labelConc = getConcentrationAtTime(labelT);
+  // Posisi dinamis label ujung kurva di sisi kanan kurva agar tidak terpotong & tidak bertabrakan
+  const labelX = 288;
+  const labelConc = getConcentrationAtTime(timeSeconds);
   let labelYA = getSvgY(labelConc.concA);
   let labelYB = getSvgY(labelConc.concB);
-  if (Math.abs(labelYA - labelYB) < 22) {
-    if (labelYA < labelYB) {
-      labelYA -= 11;
-      labelYB += 11;
+  if (Math.abs(labelYA - labelYB) < 20) {
+    if (labelYA <= labelYB) {
+      labelYA -= 10;
+      labelYB += 10;
     } else {
-      labelYA += 11;
-      labelYB -= 11;
+      labelYA += 10;
+      labelYB -= 10;
     }
   }
 
@@ -326,171 +325,6 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
           </div>
         </div>
       )}
-
-      {/* ============================================================ */}
-      {/* TABEL DATA & GRAFIK KONSENTRASI TERHADAP WAKTU (PRD 5.1)      */}
-      {/* ============================================================ */}
-      <div className="lab-graph-card">
-        <div className="card-header-styled">
-          <span className="card-badge-accent">📊 Data Simulasi &amp; Grafik</span>
-          <h3 className="card-title-styled">Profil Perubahan Konsentrasi terhadap Waktu [Reaksi: A → B]</h3>
-          <p className="card-desc-styled">
-            Perhatikan bagaimana konsentrasi reaktan [A] menurun seiring waktu sementara konsentrasi produk [B] bertambah dengan laju yang setara.
-          </p>
-        </div>
-
-        <div className="graph-table-grid">
-          {/* Tabel Pengamatan Konsentrasi */}
-          <div className="data-table-container">
-            <table className="lab-table" aria-label="Tabel Data Konsentrasi terhadap Waktu">
-              <thead>
-                <tr>
-                  <th>Waktu t (s)</th>
-                  <th>[A] Reaktan (M)</th>
-                  <th>[B] Produk (M)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {concentrationData.map((row, idx) => (
-                  <tr key={idx}>
-                    <td><strong>{row.t}</strong></td>
-                    <td
-                      className="reactant-val"
-                      data-conc-a={row.rawConcA.toFixed(4)}
-                      title={`[A] = ${row.rawConcA.toFixed(4)} M`}
-                    >
-                      {row.concA}
-                    </td>
-                    <td
-                      className="product-val"
-                      data-conc-b={row.rawConcB.toFixed(4)}
-                      title={`[B] = ${row.rawConcB.toFixed(4)} M`}
-                    >
-                      {row.concB}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="table-caption">
-              {isZeroRate ? (
-                <>
-                  ℹ️ <em>Data Model:</em> Kondisi reaktan tidak berkurang (mol sisa = mol awal). Konsentrasi zat A konstan pada {initialConcentration.toFixed(2)} M, produk [B] = 0,00 M, dan laju reaksi r = 0,0000 M/s dalam wadah {volumeLiters.toFixed(1)} L.
-                </>
-              ) : (
-                <>
-                  ℹ️ <em>Data Model:</em> Mengikuti hukum laju terintegrasi reaksi orde 1 ([A]<sub>t</sub> = [A]₀·e<sup>-kt</sup>) dengan tetapan laju k = {kRateConstant.toFixed(4)} s⁻¹ dalam wadah {volumeLiters.toFixed(1)} L.
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Grafik SVG Dinamis Berdasarkan Model Orde 1 */}
-          <div className="svg-chart-container">
-            <svg
-              viewBox="0 0 320 180"
-              className="concentration-svg"
-              role="img"
-              aria-label="Grafik Konsentrasi terhadap Waktu"
-            >
-              {/* Sumbu X dan Y */}
-              <line x1="40" y1="140" x2="300" y2="140" stroke="#94a3b8" strokeWidth="2" />
-              <line x1="40" y1="20" x2="40" y2="140" stroke="#94a3b8" strokeWidth="2" />
-
-              {/* Garis Grid Halus */}
-              <line x1="40" y1="80" x2="300" y2="80" stroke="#e2e8f0" strokeDasharray="3,3" />
-              <line x1="170" y1="20" x2="170" y2="140" stroke="#e2e8f0" strokeDasharray="3,3" />
-
-              {/* Kurva Reaktan A (Berkurang atau Tetap - Warna Biru) */}
-              <path
-                d={svgPathA}
-                fill="none"
-                stroke="#0284c7"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-
-              {/* Kurva Produk B (Bertambah atau 0 - Warna Hijau) */}
-              <path
-                d={svgPathB}
-                fill="none"
-                stroke="#10b981"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-
-              {/* Titik-titik Data dari Tabel pada Kurva */}
-              {concentrationData.map((row, idx) => (
-                <g key={`point-${idx}`}>
-                  <circle
-                    cx={getSvgX(row.t).toFixed(1)}
-                    cy={getSvgY(row.rawConcA).toFixed(1)}
-                    r="4"
-                    fill="#0284c7"
-                    stroke="#ffffff"
-                    strokeWidth="1.5"
-                  >
-                    <title>{`Waktu ${row.t}s: [A] = ${row.concA} M`}</title>
-                  </circle>
-                  <circle
-                    cx={getSvgX(row.t).toFixed(1)}
-                    cy={getSvgY(row.rawConcB).toFixed(1)}
-                    r="4"
-                    fill="#10b981"
-                    stroke="#ffffff"
-                    strokeWidth="1.5"
-                  >
-                    <title>{`Waktu ${row.t}s: [B] = ${row.concB} M`}</title>
-                  </circle>
-                </g>
-              ))}
-
-              {/* Label Sumbu X dan Nilai Tick */}
-              <text x="40" y="154" fontSize="9" fill="#94a3b8" textAnchor="middle">0</text>
-              <text x="170" y="154" fontSize="9" fill="#94a3b8" textAnchor="middle">{Math.round(timeSeconds * 0.5)}</text>
-              <text x="300" y="154" fontSize="9" fill="#94a3b8" textAnchor="middle">{timeSeconds}</text>
-              <text x="300" y="168" fontSize="10" fill="#64748b" textAnchor="end">Waktu (s) ➔</text>
-
-              {/* Label Sumbu Y dan Nilai Tick */}
-              <text x="35" y="143" fontSize="9" fill="#94a3b8" textAnchor="end">0.0</text>
-              <text x="35" y="83" fontSize="9" fill="#94a3b8" textAnchor="end">{(maxPlotConc * 0.5).toFixed(2)}</text>
-              <text x="35" y="28" fontSize="9" fill="#94a3b8" textAnchor="end">{maxPlotConc.toFixed(2)}</text>
-              <text x="15" y="25" fontSize="10" fill="#64748b" transform="rotate(-90 20,25)">[M] Konsentrasi</text>
-
-              {/* Titik Label Kurva Dinamis */}
-              <circle cx={labelX} cy={labelYA.toFixed(1)} r="4" fill="#0284c7" />
-              <text x={labelX + 8} y={(labelYA + 4).toFixed(1)} fontSize="10" fontWeight="bold" fill="#0284c7">
-                {isZeroRate ? '[A] Tetap' : '[A] Reaktan'}
-              </text>
-
-              <circle cx={labelX} cy={labelYB.toFixed(1)} r="4" fill="#10b981" />
-              <text x={labelX + 8} y={(labelYB + 4).toFixed(1)} fontSize="10" fontWeight="bold" fill="#10b981">
-                {isZeroRate ? '[B] 0 M' : '[B] Produk'}
-              </text>
-
-              {/* Indikator Visual Laju Nol */}
-              {isZeroRate && (
-                <g>
-                  <rect x="130" y="22" width="165" height="20" rx="4" fill="#fef3c7" stroke="#f59e0b" strokeWidth="1" />
-                  <text x="212" y="36" fontSize="9.5" fontWeight="bold" fill="#b45309" textAnchor="middle">
-                    Laju = 0 (Konsentrasi Konstan)
-                  </text>
-                </g>
-              )}
-            </svg>
-            <div className="chart-legend-row">
-              <span className="legend-chip blue">
-                ● Reaktan [A] {isZeroRate ? 'tetap konstan (r = 0)' : 'berkurang (-Δ[A]/Δt)'}
-              </span>
-              <span className="legend-chip green">
-                ● Produk [B] {isZeroRate ? 'belum terbentuk (0 M)' : 'bertambah (+Δ[B]/Δt)'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* ============================================================ */}
       {/* RUANG RUMUS KHUSUS & PENJELASAN KONSEP MOL                    */}
@@ -814,6 +648,173 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
               <div className="rate-conclusion">
                 💬 <strong>Arti Fisis:</strong> Dalam setiap detik pada larutan bervolume {volumeLiters.toFixed(1)} Liter, zat A bereaksi sebesar {reactionRate.toFixed(4)} Molar.
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ============================================================ */}
+      {/* TABEL DATA & GRAFIK KONSENTRASI TERHADAP WAKTU (DEKAT KALKULATOR) */}
+      {/* ============================================================ */}
+      <div className="lab-graph-card">
+        <div className="card-header-styled">
+          <span className="card-badge-accent">📊 Data Simulasi &amp; Grafik</span>
+          <h3 className="card-title-styled">Profil Perubahan Konsentrasi terhadap Waktu [Reaksi: A → B]</h3>
+          <p className="card-desc-styled">
+            Grafik di bawah ini terhubung langsung dengan kalkulator di atas: perhatikan bagaimana konsentrasi reaktan [A] menurun sementara produk [B] bertambah seiring waktu.
+          </p>
+        </div>
+
+        <div className="graph-table-grid">
+          {/* Tabel Pengamatan Konsentrasi */}
+          <div className="data-table-container">
+            <table className="lab-table" aria-label="Tabel Data Konsentrasi terhadap Waktu">
+              <thead>
+                <tr>
+                  <th>Waktu t (s)</th>
+                  <th>[A] Reaktan (M)</th>
+                  <th>[B] Produk (M)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {concentrationData.map((row, idx) => (
+                  <tr key={idx}>
+                    <td><strong>{row.t}</strong></td>
+                    <td
+                      className="reactant-val"
+                      data-conc-a={row.rawConcA.toFixed(4)}
+                      title={`[A] = ${row.rawConcA.toFixed(4)} M`}
+                    >
+                      {row.concA}
+                    </td>
+                    <td
+                      className="product-val"
+                      data-conc-b={row.rawConcB.toFixed(4)}
+                      title={`[B] = ${row.rawConcB.toFixed(4)} M`}
+                    >
+                      {row.concB}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="table-caption">
+              {isZeroRate ? (
+                <>
+                  ℹ️ <em>Data Model:</em> Kondisi reaktan tidak berkurang (mol sisa = mol awal). Konsentrasi zat A konstan pada {initialConcentration.toFixed(2)} M, produk [B] = 0,00 M, dan laju reaksi r = 0,0000 M/s dalam wadah {volumeLiters.toFixed(1)} L.
+                </>
+              ) : (
+                <>
+                  ℹ️ <em>Data Model:</em> Mengikuti hukum laju terintegrasi reaksi orde 1 ([A]<sub>t</sub> = [A]₀·e<sup>-kt</sup>) dengan tetapan laju k = {kRateConstant.toFixed(4)} s⁻¹ dalam wadah {volumeLiters.toFixed(1)} L.
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Grafik SVG Dinamis Berdasarkan Model Orde 1 */}
+          <div className="svg-chart-container">
+            <svg
+              viewBox="0 0 365 185"
+              className="concentration-svg"
+              role="img"
+              aria-label="Grafik Konsentrasi terhadap Waktu"
+            >
+              {/* Sumbu X dan Y */}
+              <line x1="52" y1="140" x2="282" y2="140" stroke="#94a3b8" strokeWidth="2" />
+              <line x1="52" y1="20" x2="52" y2="140" stroke="#94a3b8" strokeWidth="2" />
+
+              {/* Garis Grid Halus */}
+              <line x1="52" y1="80" x2="282" y2="80" stroke="#e2e8f0" strokeDasharray="3,3" />
+              <line x1="167" y1="20" x2="167" y2="140" stroke="#e2e8f0" strokeDasharray="3,3" />
+
+              {/* Kurva Reaktan A (Berkurang atau Tetap - Warna Biru) */}
+              <path
+                d={svgPathA}
+                fill="none"
+                stroke="#0284c7"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Kurva Produk B (Bertambah atau 0 - Warna Hijau) */}
+              <path
+                d={svgPathB}
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Titik-titik Data dari Tabel pada Kurva */}
+              {concentrationData.map((row, idx) => (
+                <g key={`point-${idx}`}>
+                  <circle
+                    cx={getSvgX(row.t).toFixed(1)}
+                    cy={getSvgY(row.rawConcA).toFixed(1)}
+                    r="4"
+                    fill="#0284c7"
+                    stroke="#ffffff"
+                    strokeWidth="1.5"
+                  >
+                    <title>{`Waktu ${row.t}s: [A] = ${row.concA} M`}</title>
+                  </circle>
+                  <circle
+                    cx={getSvgX(row.t).toFixed(1)}
+                    cy={getSvgY(row.rawConcB).toFixed(1)}
+                    r="4"
+                    fill="#10b981"
+                    stroke="#ffffff"
+                    strokeWidth="1.5"
+                  >
+                    <title>{`Waktu ${row.t}s: [B] = ${row.concB} M`}</title>
+                  </circle>
+                </g>
+              ))}
+
+              {/* Label Sumbu X dan Nilai Tick */}
+              <text x="52" y="155" fontSize="9" fill="#94a3b8" textAnchor="middle">0</text>
+              <text x="167" y="155" fontSize="9" fill="#94a3b8" textAnchor="middle">{Math.round(timeSeconds * 0.5)}</text>
+              <text x="282" y="155" fontSize="9" fill="#94a3b8" textAnchor="middle">{timeSeconds}</text>
+              <text x="282" y="172" fontSize="10" fill="#64748b" textAnchor="end">Waktu (s) ➔</text>
+
+              {/* Label Sumbu Y dan Nilai Tick (Rapi & Tidak Bertumpuk) */}
+              <text x="46" y="143" fontSize="9" fill="#94a3b8" textAnchor="end">0.0</text>
+              <text x="46" y="83" fontSize="9" fill="#94a3b8" textAnchor="end">{(maxPlotConc * 0.5).toFixed(2)}</text>
+              <text x="46" y="28" fontSize="9" fill="#94a3b8" textAnchor="end">{maxPlotConc.toFixed(2)}</text>
+              <text x="14" y="80" fontSize="9.5" fill="#64748b" textAnchor="middle" transform="rotate(-90 14,80)">
+                [M] Konsentrasi
+              </text>
+
+              {/* Titik Label Kurva Dinamis (Utuh di Sisi Kanan) */}
+              <circle cx={labelX} cy={labelYA.toFixed(1)} r="3.5" fill="#0284c7" />
+              <text x={labelX + 6} y={(labelYA + 3.5).toFixed(1)} fontSize="9.5" fontWeight="bold" fill="#0284c7">
+                {isZeroRate ? '[A] Tetap' : '[A] Reaktan'}
+              </text>
+
+              <circle cx={labelX} cy={labelYB.toFixed(1)} r="3.5" fill="#10b981" />
+              <text x={labelX + 6} y={(labelYB + 3.5).toFixed(1)} fontSize="9.5" fontWeight="bold" fill="#10b981">
+                {isZeroRate ? '[B] 0 M' : '[B] Produk'}
+              </text>
+
+              {/* Indikator Visual Laju Nol */}
+              {isZeroRate && (
+                <g>
+                  <rect x="85" y="22" width="175" height="20" rx="4" fill="#fef3c7" stroke="#f59e0b" strokeWidth="1" />
+                  <text x="172" y="36" fontSize="9.5" fontWeight="bold" fill="#b45309" textAnchor="middle">
+                    Laju = 0 (Konsentrasi Konstan)
+                  </text>
+                </g>
+              )}
+            </svg>
+            <div className="chart-legend-row">
+              <span className="legend-chip blue">
+                ● Reaktan [A] {isZeroRate ? 'tetap konstan (r = 0)' : 'berkurang (-Δ[A]/Δt)'}
+              </span>
+              <span className="legend-chip green">
+                ● Produk [B] {isZeroRate ? 'belum terbentuk (0 M)' : 'bertambah (+Δ[B]/Δt)'}
+              </span>
             </div>
           </div>
         </div>
