@@ -203,8 +203,8 @@ export default function ModuleOneDetail({ chapter, onClose, onNavigateToQuiz }) 
     const { concA, concB } = getConcentrationAtTime(t);
     return {
       t,
-      concA: concA.toFixed(2),
-      concB: concB.toFixed(2),
+      concA: concA.toFixed(3),
+      concB: concB.toFixed(3),
       rawConcA: concA,
       rawConcB: concB
     };
